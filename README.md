@@ -2,7 +2,7 @@
 
 A phone workout app for a two-day-a-week machine plan at Edge Fitness. Each lifter picks their name when they open it, gets their own weekly weight picks and streak, and their log is saved on their own phone.
 
-Live site: https://jclark1978.github.io/levelup/
+Live site: https://gym.loganclark.vip/
 
 ## Install on a phone
 - **iPhone (Safari):** open the site, tap Share, then **Add to Home Screen**. Open it from the home screen icon from then on. Safari can clear data for sites you only visit in the browser, so the home screen app is the safe way to keep the log.
@@ -33,7 +33,7 @@ The app picks each week's weights from the last week's log. To set specific weig
 Week numbers count from each lifter's start date. Machine keys: legpress, chest, row, shoulder, calf, abs, legext, legcurl, lat, fly, curl, tri.
 
 ## Coach chat (hidden)
-Off by default. Plan > Settings has the switch plus fields for a Hermes agent API address, agent name and key. The Hermes profile needs `API_SERVER_ENABLED=true`, `API_SERVER_KEY`, and `API_SERVER_CORS_ORIGINS=https://jclark1978.github.io`.
+Off by default. Plan > Settings has the switch plus fields for a Hermes agent API address, agent name and key. The Hermes profile needs `API_SERVER_ENABLED=true`, `API_SERVER_KEY`, and `API_SERVER_CORS_ORIGINS=https://gym.loganclark.vip`.
 
 ## Adding a lifter
 Add the name to `LIFTERS` in `index.html`.
