@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Logan &amp; Layton's Level Up</title>
+<meta name="description" content="Two-day-a-week machine workout plan with weekly weight picks and a streak tracker.">
+<meta name="theme-color" content="#e8410f">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Level Up">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday, a bit loud: a gym poster for a teenager
+   IDEA a gym punch card: show up twice a week, punch the week, keep the streak
+   PICTURE the 12-week streak grid on Today, each week two punches plus a bonus dot
+   COLOUR white ground, near-black ink, vermilion leads, mint marks done
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT one phone column: streak card, session picker, machine cards; bottom tab bar */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#120d0b);--surf:light-dark(#ffffff,#1d1613);--sunk:light-dark(#f2f0ee,#2a211d);--line:light-dark(#dedad6,#3a2f2a);
+--ink:light-dark(#141110,#f4efec);--muted:light-dark(#625b57,#b3a8a2);
+--hot:light-dark(#e8410f,#ff6a3d);--hot-ink:#ffffff;--hot-soft:light-dark(#ffe6dc,#3d1c10);
+--done:light-dark(#0f8a5f,#4fd6a0);--done-soft:light-dark(#dcf3ea,#123326);
+--disp:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;--body:"Instrument Sans",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
+header .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+.brand{font:800 26px/1 var(--disp);letter-spacing:-.01em;text-transform:uppercase}
+.brand b{color:var(--hot)}
+.tag{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;white-space:nowrap;color:var(--muted)}
+main .wrap{padding-block:16px 112px;display:flex;flex-direction:column;gap:18px}
+h1{font:800 clamp(34px,9vw,46px)/1.02 var(--disp);letter-spacing:-.02em;margin:0;text-transform:uppercase}
+h2{font:800 24px/1.05 var(--disp);text-transform:uppercase;margin:0}
+h3{font-size:17px;margin:0;font-weight:700}
+p{margin:0}
+.muted{color:var(--muted)}.small{font-size:14px}
+button,.btn{font:inherit;font-size:15px;cursor:pointer;border:1.5px solid var(--line);background:var(--surf);color:var(--ink);border-radius:12px;padding:8px 12px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+button:active{transform:translateY(1px)}
+.go{background:var(--hot);border-color:var(--hot);color:var(--hot-ink)}
+.ink{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input[type=number],input[type=text],input[type=date],input[type=url],textarea{font:inherit;font-size:16px;width:100%;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink)}
+.card{background:var(--surf);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.hero{background:var(--hot);color:var(--hot-ink);border:0;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.hero .big{font:800 clamp(64px,20vw,96px)/.85 var(--disp);letter-spacing:-.03em}
+.hero .row{align-items:flex-end}
+.grid12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
+.wk{display:flex;flex-direction:column;gap:3px;align-items:stretch}
+.wk i{display:block;height:22px;border-radius:4px;background:rgb(255 255 255 / .22)}
+.wk i.on{background:#fff}
+.wk i.b{height:8px}
+.wk i.b.on{background:#141110}
+.wk span{font-size:11px;text-align:center;opacity:.85}
+.wk.now span{font-weight:700;opacity:1;text-decoration:underline}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.between{justify-content:space-between}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips button{flex-direction:column;gap:0;min-height:60px;line-height:1.2}
+.chips button small{font-weight:500;font-size:12px;opacity:.85}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lift.complete{border-color:var(--done);box-shadow:inset 5px 0 0 var(--done)}
+.rx{font:800 22px/1 var(--disp);white-space:nowrap}
+.pick{display:flex;gap:10px;align-items:baseline;background:var(--hot-soft);border-radius:10px;padding:8px 10px;font-size:14px}
+.pick strong{font:800 22px/1 var(--disp);white-space:nowrap}
+.sets{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 48px;gap:8px;align-items:center}
+.sets .h{font-size:12px;color:var(--muted);font-weight:600}
+.sets .n{font-weight:700;color:var(--muted);text-align:center}
+.wt{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}
+.wt button{min-height:44px;padding:0;font-size:20px}
+.wt input,.sets input{text-align:center;font-variant-numeric:tabular-nums;padding:8px 4px}
+.tick{width:48px;padding:0;font-size:20px}
+.tick.on{background:var(--done);border-color:var(--done);color:#fff}
+.feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.feel button{font-size:14px;min-height:40px;padding:6px}
+.feel button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.checks{display:flex;flex-direction:column;border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surf)}
+.check{display:flex;gap:12px;align-items:center;padding:12px;border-top:1.5px solid var(--line)}
+.check:first-child{border-top:0}
+.check input{width:24px;height:24px;accent-color:var(--done);flex:none;margin:0}
+.check .t{flex:1}
+.check.done strong{text-decoration:line-through;color:var(--muted)}
+details summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--hot)}
+details ol{margin:8px 0 0;padding-left:20px;font-size:15px}
+.banner{border-radius:12px;padding:12px;font-size:15px;background:var(--sunk)}
+.banner.hot{background:var(--hot-soft)}
+.banner.done{background:var(--done-soft)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1.5px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--sunk);border-radius:12px;padding:12px}
+.stat b{display:block;font:800 36px/1 var(--disp)}
+.stat span{font-size:13px;color:var(--muted)}
+.msgs{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:85%;padding:10px 12px;border-radius:14px;background:var(--sunk);white-space:pre-wrap}
+.msg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.toggle input{width:48px;height:28px;accent-color:var(--hot)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .wrap{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding-block:6px}
+nav.tabs button{border:0;background:none;flex-direction:column;gap:2px;font-size:12px;min-height:50px;color:var(--muted)}
+nav.tabs button[aria-current=page]{color:var(--hot)}
+nav.tabs svg{width:24px;height:24px}
+.status{font-size:13px;color:var(--muted);min-height:18px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.gate .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gate .who button{min-height:120px;font:800 32px/1 var(--disp);text-transform:uppercase;border-width:2px}
+.gate .who button:first-child{background:var(--hot);border-color:var(--hot);color:var(--hot-ink)}
+.gate .who button:last-child{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chipbtn{min-height:36px;padding:4px 10px;font-size:14px;border-radius:999px}
+</style>
+</head>
+<body>
+<div class="wrap"><span class="brand">Level <b>Up</b></span><span class="tag" id="tag"></span><button class="chipbtn" id="who-btn" hidden></button></div></header>
+<main><div class="wrap" id="view"><p>Loading your workouts…</p></div></main>
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
+
+<script>
+{
+/* ---------- Plan ---------- */
+const YT=q=>"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+// start = week-one weight in lb (light on purpose); step = one pin on the stack
+const EX={
+ legpress:{n:"Leg Press",start:90,step:10,q:"leg press machine proper form beginner",cue:["Back flat on the pad, feet shoulder-width in the middle of the platform.","Lower until your knees make about a right angle.","Push through your heels. Don't snap your knees straight at the top."]},
+ chest:{n:"Chest Press",start:40,step:5,q:"seated chest press machine proper form",cue:["Seat height so the handles line up with the middle of your chest.","Press out smoothly, breathe out as you push.","Take about 3 seconds to come back."]},
+ row:{n:"Seated Row",start:50,step:5,q:"seated row machine proper form",cue:["Chest against the pad.","Pull your elbows back and squeeze your shoulder blades together.","Let the weight go back slowly until your arms are straight."]},
+ shoulder:{n:"Shoulder Press",start:25,step:5,q:"shoulder press machine proper form beginner",cue:["Seat so the handles start about at shoulder height.","Press up without arching your lower back.","Lower slowly back to shoulder height."]},
+ calf:{n:"Calf Raise (on leg press)",start:70,step:10,q:"calf raise on leg press machine",cue:["Balls of your feet on the bottom edge of the platform, legs straight.","Push up onto your toes as far as you can, pause.","Let your heels drop back for a full stretch."],reps:"15-20"},
+ abs:{n:"Ab Crunch Machine",start:40,step:5,q:"ab crunch machine proper form",cue:["Pads on your upper chest or hands on the handles at shoulder height.","Curl your ribs down toward your hips. Don't yank with your arms.","Come back up slowly."],reps:"12-15"},
+ legext:{n:"Leg Extension",start:40,step:5,q:"leg extension machine proper form",cue:["Knee lined up with the machine's pivot dot. Ankle pad just above your feet.","Straighten your legs, squeeze your thighs for a second.","Lower over about 3 seconds."]},
+ legcurl:{n:"Leg Curl",start:40,step:5,q:"seated leg curl machine proper form",cue:["Knee lined up with the pivot. Lap pad snug on your thighs.","Curl your heels down and under, pause.","Let it come back up slowly."]},
+ lat:{n:"Lat Pulldown",start:50,step:5,q:"lat pulldown machine proper form beginner",cue:["Thighs locked under the pads, hands a bit wider than shoulders.","Lean back slightly and pull the bar to your upper chest.","Let it rise slowly. Never pull behind your neck."]},
+ fly:{n:"Pec Deck Fly",start:40,step:5,q:"pec deck fly machine proper form",cue:["Handles at chest height, slight bend in your elbows.","Bring your hands together in front of you like hugging a tree.","Open back up slowly. Stop when you feel a stretch, not a strain."]},
+ curl:{n:"Bicep Curl Machine",start:25,step:5,q:"bicep curl machine proper form",cue:["Armpits snug over the top of the pad.","Curl up without lifting your elbows off the pad.","Lower all the way down slowly. That half counts too."]},
+ tri:{n:"Triceps Extension Machine",start:30,step:5,q:"triceps extension machine proper form",cue:["Elbows on the pad, lined up with the pivot.","Push until your arms are straight, squeeze.","Come back slowly."]},
+};
+const SESS={
+ A:{id:"A",name:"Day A",sub:"Push + legs",lifts:["legpress","chest","row","shoulder","calf","abs"],cardio:10},
+ B:{id:"B",name:"Day B",sub:"Pull + arms",lifts:["legext","legcurl","lat","fly","curl","tri"],cardio:10},
+ X:{id:"X",name:"Bonus",sub:"Cardio + 4",lifts:["legpress","chest","lat","abs"],cardio:20,bonus:true},
+};
+const WARM=[
+ {k:"w1",n:"Bike, easy",d:"5 minutes. Just get warm.",q:"stationary bike warm up"},
+ {k:"w2",n:"Bodyweight squats",d:"15 slow reps.",q:"bodyweight squat proper form"},
+ {k:"w3",n:"Arm circles",d:"10 forward, 10 back.",q:"arm circles warm up"},
+];
+const COOL=[
+ {k:"c1",n:"Quad stretch",d:"Hold a rail, pull your heel to your butt. 30 sec each leg.",q:"standing quad stretch"},
+ {k:"c2",n:"Hamstring stretch",d:"Sit on a bench, one leg straight, reach for your toes. 30 sec each.",q:"seated hamstring stretch bench"},
+ {k:"c3",n:"Chest stretch",d:"Forearm on a post, step through gently. 30 sec each side.",q:"doorway chest stretch"},
+];
+function phase(wk){
+ if(wk<=1)return{name:"Calibrate",sets:2,reps:"12-15",effort:"Easy. You're finding your weights. If 15 reps feels like nothing, tap Too easy."};
+ if(wk<=4)return{name:"Foundation",sets:3,reps:"12-15",effort:"Finish each set feeling like you had 3 more in you."};
+ if(wk<=8)return{name:"Build",sets:3,reps:"10-12",effort:"The last 2 reps of each set should take real effort."};
+ return{name:"Strong",sets:3,reps:"8-12",effort:"Hard but clean. Never trade good form for more weight."};
+}
+const range=r=>{const [a,b]=r.split("-").map(Number);return{lo:a,hi:b||a};};
+
+/* ---------- Dates ---------- */
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d);};
+const fmt=s=>parse(s).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const TODAY=ymd(new Date());
+const weekOf=s=>Math.max(1,Math.floor((parse(s)-parse(S.settings.startDate))/864e5/7)+1);
+const weekStart=w=>addDays(S.settings.startDate,(w-1)*7);
+
+/* ---------- State + storage ---------- */
+/* ---------- Setup: lifters and password ---------- */
+const LIFTERS=["Logan","Layton"];
+// SHA-256 of the site password. To change it: echo -n 'newpassword' | shasum -a 256
+const PASS_HASH="0729c280f5cbe69d31d03639b5ae5ba29130dedfdf97822712f00efbed02a870";
+const thisMonday=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d);};
+const S={tab:"today",date:TODAY,profile:null,settings:{startDate:thisMonday(),coach:false,coachUrl:""},workouts:{},picks:{},allPicks:{},chat:[],loaded:false,note:""};
+const G="levelup:";
+const gGet=k=>{try{return JSON.parse(localStorage.getItem(G+k)||"null");}catch(e){return null;}};
+const gSet=(k,v)=>{try{localStorage.setItem(G+k,JSON.stringify(v));return true;}catch(e){return false;}};
+const LS=()=>G+S.profile.toLowerCase()+":";
+const lsGet=k=>gGet(LS().slice(G.length)+k);
+const lsSet=(k,v)=>gSet(LS().slice(G.length)+k,v);
+const timers={},dirty={},busy={};
+function save(col,id,data,delay=500){
+ const p=col+"/"+id;dirty[p]=data;clearTimeout(timers[p]);timers[p]=setTimeout(()=>flush(p),delay);status("Saving…");
+}
+async function flush(p){
+ const data=dirty[p];if(!data)return;
+ if(busy[p]){timers[p]=setTimeout(()=>flush(p),300);return;}
+ delete dirty[p];busy[p]=true;
+ try{
+  const idx=lsGet("index")||[];if(!idx.includes(p)){idx.push(p);lsSet("index",idx);}
+  if(!lsSet(p,data))throw new Error("full");
+  status("Saved on this phone");
+ }catch(e){dirty[p]=dirty[p]||data;status("Couldn't save. It'll retry on your next change.");}
+ finally{busy[p]=false;}
+}
+const flushAll=()=>Object.keys(dirty).forEach(p=>{clearTimeout(timers[p]);flush(p);});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushAll();});
+window.addEventListener("pagehide",flushAll);
+let statusEl=null;const status=t=>{if(statusEl)statusEl.textContent=t;};
+
+/* ---------- Helpers ---------- */
+function h(tag,a,...kids){const el=document.createElement(tag);
+ if(a)for(const [k,v] of Object.entries(a)){if(v==null||v===false)continue;
+  if(k==="class")el.className=v;else if(k.startsWith("on"))el.addEventListener(k.slice(2),v);else el.setAttribute(k,v===true?"":v);}
+ for(const c of kids.flat()){if(c==null||c===false)continue;el.append(c instanceof Node?c:document.createTextNode(String(c)));}
+ return el;}
+const who=()=>S.profile||"";
+const whose=()=>{const n=who();return /s$/i.test(n)?n+"'":n+"'s";};
+const vid=(q,label)=>h("a",{class:"btn",href:YT(q),target:"_blank",rel:"noopener"},"▶ "+(label||"Watch how"));
+const done=()=>Object.values(S.workouts).filter(w=>w.done).sort((a,b)=>a.date<b.date?-1:1);
+function weekCounts(){const m={};done().forEach(w=>{const k=weekOf(w.date);m[k]=m[k]||{main:0,bonus:0};if(w.type==="X")m[k].bonus++;else m[k].main++;});return m;}
+const weekTotal=c=>c?c.main+c.bonus:0;
+function streak(){const m=weekCounts(),now=weekOf(TODAY);let s=0;
+ for(let w=now;w>=1;w--){if(weekTotal(m[w])>=2)s++;else if(w!==now)break;}return s;}
+function bestStreak(){const m=weekCounts(),now=weekOf(TODAY);let b=0,c=0;for(let w=1;w<=now;w++){if(weekTotal(m[w])>=2){c++;b=Math.max(b,c);}else if(w!==now)c=0;}return b;}
+
+/* Weight picks: one number per machine per week, from last week's log */
+function suggest(k,wk,beforeDate){
+ const ex=EX[k];const pk=S.picks[String(wk)];
+ if(pk&&pk.weights&&pk.weights[k]!=null)return{w:+pk.weights[k],why:pk.why&&pk.why[k]||"Coach pick for week "+wk+"."};
+ const cutoff=wk===1?beforeDate:weekStart(wk);
+ const hist=done().filter(w=>w.date<cutoff&&w.lifts&&w.lifts[k]).reverse();
+ for(const w of hist){
+  const sets=w.lifts[k].filter(s=>s.w!==""&&s.r!=="");if(!sets.length)continue;
+  const top=Math.max(...sets.map(s=>+s.w));const atTop=sets.filter(s=>+s.w===top);
+  const r=range(ex.reps||phase(weekOf(w.date)).reps);const feel=w.feel&&w.feel[k];
+  if(feel==="hard")return{w:Math.max(ex.step,top-ex.step),why:"Down one step. Last time felt too heavy."};
+  if(feel==="easy"||atTop.every(s=>+s.r>=r.hi))return{w:top+ex.step,why:"Up one step. You hit the top of the range."};
+  if(atTop.some(s=>+s.r<r.lo))return{w:top,why:"Same weight. Go for more reps."};
+  return{w:top,why:"Same weight. Hit "+r.hi+" reps on every set to move up."};
+ }
+ return{w:ex.start,why:"Starting weight. Change it if it feels off."};
+}
+
+/* ---------- Workouts ---------- */
+function nextType(){const d=done().filter(w=>w.type!=="X");const c=weekCounts()[weekOf(TODAY)];
+ if(weekTotal(c)>=2)return"X";return d.length&&d[d.length-1].type==="A"?"B":"A";}
+function build(date,type){const s=SESS[type],wk=weekOf(date),ph=phase(wk);
+ const w={date,type,lifts:{},feel:{},warm:{},cool:{},cardio:{done:false,min:s.cardio},done:false,updatedAt:Date.now()};
+ s.lifts.forEach(k=>{const sg=suggest(k,wk,date);const n=s.bonus?2:ph.sets;w.lifts[k]=Array.from({length:n},()=>({w:String(sg.w),r:"",d:false}));});
+ return w;}
+const getW=d=>S.workouts[d];
+function touch(w){w.updatedAt=Date.now();S.workouts[w.date]=w;save("workouts",w.date,w);}
+
+/* ---------- Views ---------- */
+const TABS=[["today","Workout",'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],["plan","Plan",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],["progress","Progress",'<path d="M4 19h16M6 15l4-4 3 3 5-6"/>'],["coach","Coach",'<path d="M4 5h16v11H9l-5 4z"/>']];
+function renderTabs(){const t=document.getElementById("tabs");t.replaceChildren();
+ TABS.filter(x=>x[0]!=="coach"||S.settings.coach).forEach(([id,label,svg])=>{const b=h("button",{"aria-current":S.tab===id?"page":"false",onclick:()=>{S.tab=id;S.date=TODAY;render();scrollTo(0,0);}});
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+svg+"</svg>";b.append(label);t.append(b);});}
+function render(){
+ if(S.tab==="coach"&&!S.settings.coach)S.tab="today";
+ renderTabs();const v=document.getElementById("view");v.replaceChildren();
+ const wb=document.getElementById("who-btn");wb.hidden=false;wb.textContent=who()+" ▾";wb.setAttribute("aria-label","Switch lifter, now "+who());
+ const wk=weekOf(TODAY);document.getElementById("tag").textContent="Wk "+wk+" · "+phase(wk).name;
+ if(S.note)v.append(h("div",{class:"banner"},S.note));
+ if(!S.loaded){v.append(h("p",{},"Loading your workouts…"));return;}
+ ({today:vToday,plan:vPlan,progress:vProgress,coach:vCoach})[S.tab](v);
+ statusEl=h("div",{class:"status","aria-live":"polite"});v.append(statusEl);
+}
+function streakCard(){
+ const m=weekCounts(),now=weekOf(TODAY),st=streak(),c=m[now]||{main:0,bonus:0};
+ const first=Math.max(1,now-8);
+ const cells=[...Array(12)].map((_,i)=>{const w=first+i,x=m[w]||{main:0,bonus:0},n=weekTotal(x);
+  return h("div",{class:"wk"+(w===now?" now":""),title:"Week "+w+": "+n+" sessions"},h("i",{class:n>=1?"on":""}),h("i",{class:n>=2?"on":""}),h("i",{class:"b"+(n>=3?" on":"")}),h("span",{},w));});
+ const left=Math.max(0,2-weekTotal(c));
+ return h("section",{class:"hero","aria-label":"Weekly streak"},
+  h("div",{class:"row between"},h("div",{},h("div",{class:"big"},st),h("div",{style:"font-weight:700"},"week streak")),
+   h("div",{style:"text-align:right;font-weight:600"},left?left+" to go this week":"Week punched ✓",h("div",{class:"small",style:"opacity:.85"},"2 sessions keeps it alive"))),
+  h("div",{class:"grid12"},cells));
+}
+function checkRow(it,on,cb){const id="c-"+it.k+"-"+S.date;
+ const row=h("label",{class:"check"+(on?" done":""),for:id},h("input",{type:"checkbox",id,checked:on||null,onchange:e=>{row.classList.toggle("done",e.target.checked);cb(e.target.checked);}}),
+  h("div",{class:"t"},h("strong",{},it.n),h("div",{class:"small muted"},it.d)),
+  it.q?h("a",{class:"btn",href:YT(it.q),target:"_blank",rel:"noopener","aria-label":"Watch "+it.n},"▶"):null);return row;}
+
+function vToday(v){
+ const hr=new Date().getHours(),c=weekCounts()[weekOf(TODAY)];
+ v.append(h("h1",{},(weekTotal(c)>=2?"Week punched, ":hr<12?"Morning, ":hr<17?"Let's go, ":"Evening, ")+who()+"."));
+ v.append(streakCard());
+ const d=S.date;let w=getW(d);
+ v.append(h("div",{class:"row between"},
+  h("button",{"aria-label":"Previous day",onclick:()=>{S.date=addDays(d,-1);render();}},"‹"),
+  h("div",{style:"flex:1;text-align:center"},h("h2",{},d===TODAY?"Today":fmt(d))),
+  d!==TODAY?h("button",{onclick:()=>{S.date=TODAY;render();}},"Today"):null,
+  h("button",{"aria-label":"Next day",onclick:()=>{S.date=addDays(d,1);render();}},"›")));
+ // Switching sessions keeps the old one's entries on the same day, so switching back restores them.
+ const pickType=t=>{if(w&&w.type===t)return;let stash={};
+  if(w){stash=w.stash?JSON.parse(JSON.stringify(w.stash)):{};const cur=JSON.parse(JSON.stringify(w));delete cur.stash;stash[w.type]=cur;}
+  const nw=stash[t]||build(d,t);delete stash[t];nw.stash=stash;w=nw;touch(w);render();};
+ const cur=w?w.type:null,sug=nextType();
+ v.append(h("div",{class:"chips",role:"group","aria-label":"Pick a session"},["A","B","X"].map(t=>h("button",{"aria-pressed":String(cur===t),onclick:()=>pickType(t)},
+  SESS[t].name,h("small",{},cur?SESS[t].sub:(t===sug?"Up next":SESS[t].sub))))));
+ if(!w){
+  const wk=weekOf(d);
+  v.append(h("div",{class:"card"},h("h3",{},"Up next: "+SESS[sug].name+" · "+SESS[sug].sub),
+   h("p",{class:"muted"},(sug==="X"?"You already punched this week. The bonus is extra credit: 20 minutes of cardio and 4 light machines.":"About 45 minutes. Warm up, 6 machines, 10 minutes of cardio, stretch.")+" Week "+wk+": "+phase(wk).effort),
+   h("button",{class:"go",onclick:()=>pickType(sug)},"Start "+SESS[sug].name)));
+  return;
+ }
+ const s=SESS[w.type],wk=weekOf(d),ph=phase(wk);
+ if(w.done)v.append(h("div",{class:"banner done"},h("strong",{},"Done. "),"Nice work. "+(weekTotal(weekCounts()[wk])>=2?"This week is punched.":"One more this week keeps the streak.")));
+ v.append(h("div",{class:"card"},h("div",{class:"row between"},h("h2",{},s.name+": "+s.sub),h("span",{class:"rx"},"~"+(s.bonus?40:45)+" min")),
+  h("p",{class:"small"},h("strong",{},ph.name+". "),ph.effort+" Rest about a minute between sets."),
+  h("p",{class:"small muted"},"The weights below are this week's picks. You're in charge: tap − or + if a weight feels wrong, then rate it so next week's pick is better.")));
+ v.append(h("h2",{},"Warm up"),h("div",{class:"checks"},WARM.map(it=>checkRow(it,w.warm[it.k],x=>{w.warm[it.k]=x;touch(w);}))));
+ v.append(h("h2",{},"Machines"));
+ s.lifts.forEach(k=>v.append(liftCard(w,k,wk)));
+ v.append(h("h2",{},"Cardio"),h("div",{class:"checks"},checkRow({k:"cardio",n:s.cardio+" min bike or incline walk",d:s.bonus?"Steady pace where you can talk but not sing. This is the part that burns the most.":"Steady pace, breathing harder but still able to talk.",q:"incline treadmill walk beginner"},w.cardio.done,x=>{w.cardio.done=x;touch(w);})));
+ v.append(h("h2",{},"Stretch"),h("div",{class:"checks"},COOL.map(it=>checkRow(it,w.cool[it.k],x=>{w.cool[it.k]=x;touch(w);}))));
+ v.append(h("button",{class:w.done?"":"go",onclick:()=>{w.done=!w.done;touch(w);render();scrollTo(0,0);}},w.done?"Undo finish":"Finish workout"));
+ v.append(h("p",{class:"small muted"},"Sharp pain or a pinch means stop that machine. Muscle burn is normal. Edge staff can show you any machine setup."));
+}
+function liftCard(w,k,wk){
+ const ex=EX[k],ph=phase(wk),reps=w.type==="X"?"12-15":(ex.reps||ph.reps),r=range(reps),sg=suggest(k,wk,w.date);
+ if(!w.lifts[k])w.lifts[k]=[{w:String(sg.w),r:"",d:false}];
+ const sets=w.lifts[k],card=h("article",{class:"card lift"});
+ const refresh=()=>card.classList.toggle("complete",sets.every(x=>x.d));
+ const grid=h("div",{class:"sets"},h("span",{class:"h"},"Set"),h("span",{class:"h",style:"text-align:center"},"Weight (lb)"),h("span",{class:"h",style:"text-align:center"},"Reps"),h("span",{class:"h"},"Done"));
+ sets.forEach((st,i)=>{
+  const wi=h("input",{type:"number",inputmode:"numeric",id:"w-"+k+"-"+i,value:st.w,"aria-label":"Set "+(i+1)+" weight",oninput:e=>{st.w=e.target.value;touch(w);}});
+  const bump=n=>{const x=Math.max(0,(+st.w||0)+n*ex.step);st.w=String(x);wi.value=st.w;
+   for(let j=i+1;j<sets.length;j++)if(!sets[j].d){sets[j].w=st.w;const o=document.getElementById("w-"+k+"-"+j);if(o)o.value=st.w;}touch(w);};
+  const ri=h("input",{type:"number",inputmode:"numeric",id:"r-"+k+"-"+i,value:st.r,placeholder:String(r.hi),"aria-label":"Set "+(i+1)+" reps",oninput:e=>{st.r=e.target.value;touch(w);}});
+  const tb=h("button",{class:"tick"+(st.d?" on":""),"aria-pressed":String(!!st.d),"aria-label":"Set "+(i+1)+" done",onclick:()=>{st.d=!st.d;if(st.d&&st.r===""){st.r=String(r.hi);ri.value=st.r;}
+   tb.classList.toggle("on",st.d);tb.setAttribute("aria-pressed",String(st.d));refresh();touch(w);}},"✓");
+  grid.append(h("span",{class:"n"},i+1),h("div",{class:"wt"},h("button",{"aria-label":"Lighter",onclick:()=>bump(-1)},"−"),wi,h("button",{"aria-label":"Heavier",onclick:()=>bump(1)},"+")),ri,tb);
+ });
+ const feelRow=h("div",{class:"feel",role:"group","aria-label":"How did "+ex.n+" feel?"},[["easy","Too easy"],["good","Just right"],["hard","Too heavy"]].map(([f,l])=>h("button",{"aria-pressed":String(w.feel[k]===f),onclick:()=>{w.feel[k]=w.feel[k]===f?undefined:f;touch(w);render();}},l)));
+ card.append(h("div",{class:"row between"},h("h3",{},ex.n),h("span",{class:"rx"},sets.length+" × "+reps)),
+  h("div",{class:"pick"},h("strong",{},sg.w+" lb"),h("span",{},sg.why)),grid,
+  h("div",{class:"small muted"},"How did it feel?"),feelRow,
+  h("div",{class:"row"},vid(ex.q),h("button",{onclick:()=>{sets.push({w:sets[sets.length-1].w,r:"",d:false});touch(w);render();}},"+ Set"),sets.length>1?h("button",{onclick:()=>{sets.pop();touch(w);render();}},"− Set"):null),
+  h("details",{},h("summary",{},"How to do it"),h("ol",{},ex.cue.map(c=>h("li",{},c)))));
+ refresh();return card;
+}
+
+function vPlan(v){
+ const wk=weekOf(TODAY);
+ v.append(h("h1",{},"The plan"));
+ v.append(h("p",{},"Two workouts a week, any two days you want. Day A and Day B swap back and forth. Feel like a third? Hit the Bonus. It counts for your streak, but skipping it never counts against you."));
+ v.append(h("section",{class:"card"},h("h2",{},"This week's weights"),h("p",{class:"small muted"},"Picked from what you logged last week. Week 1 starts light on purpose so you can learn the machines."),
+  h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Machine"),h("th",{class:"num"},"Weight"),h("th",{},"Why"))),
+   h("tbody",{},[...new Set([...SESS.A.lifts,...SESS.B.lifts])].map(k=>{const sg=suggest(k,wk,TODAY);return h("tr",{},h("td",{},EX[k].n),h("td",{class:"num"},h("strong",{},sg.w+" lb")),h("td",{class:"small muted"},sg.why));}))))));
+ v.append(h("section",{class:"card"},h("h2",{},"How the weights move"),
+  h("p",{},h("strong",{},"Hit the top of the rep range on every set"),", or tap ",h("strong",{},"Too easy"),": next week goes up one step."),
+  h("p",{},h("strong",{},"Tap Too heavy"),": next week drops one step."),
+  h("p",{},"Anything in between stays the same, so you can chase more reps. And you can always change a weight with − and + right in the workout.")));
+ v.append(h("section",{class:"card"},h("h2",{},"12 weeks"),h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Weeks"),h("th",{},"Phase"),h("th",{class:"num"},"Sets × reps"))),
+  h("tbody",{},[[1,"1"],[2,"2–4"],[5,"5–8"],[9,"9–12"]].map(([n,l])=>{const p=phase(n);return h("tr",{style:phase(wk).name===p.name?"background:var(--hot-soft)":null},h("td",{},l),h("td",{},h("strong",{},p.name),h("div",{class:"small muted"},p.effort)),h("td",{class:"num"},p.sets+" × "+p.reps));}))))));
+ ["A","B","X"].forEach(t=>{const s=SESS[t];v.append(h("section",{class:"card"},h("h2",{},s.name+": "+s.sub),
+  h("div",{class:"checks"},s.lifts.map(k=>h("div",{class:"check"},h("div",{class:"t"},h("strong",{},EX[k].n)),vid(EX[k].q,""))),
+   h("div",{class:"check"},h("div",{class:"t"},h("strong",{},s.cardio+" min cardio"),h("div",{class:"small muted"},"Bike or incline treadmill walk"))))));});
+ v.append(settings());
+}
+function exportData(){
+ const data={app:"levelup",v:1,lifter:who(),exported:new Date().toISOString(),settings:S.settings,workouts:S.workouts};
+ const a=h("a",{href:URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"})),download:"levelup-"+who().toLowerCase()+"-"+TODAY+".json"});
+ document.body.append(a);a.click();a.remove();status("Backup downloaded");}
+function importData(e){const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=="levelup"||!d.workouts)throw 0;
+  if(d.lifter&&d.lifter!==who()){S.note="That backup belongs to "+String(d.lifter).slice(0,20)+". Switch lifter first.";render();return;}
+  Object.values(d.workouts).forEach(w=>{if(w&&w.date){S.workouts[w.date]=w;save("workouts",w.date,w,0);}});
+  if(d.settings){S.settings={...S.settings,...d.settings};save("settings","main",S.settings,0);}
+  S.note="Backup restored.";render();}catch(err){S.note="That file isn't a Level Up backup.";render();}};
+ r.readAsText(f);}
+function settings(){
+ const sd=h("input",{type:"date",id:"set-start",value:S.settings.startDate});
+ const tg=h("input",{type:"checkbox",id:"set-coach",checked:S.settings.coach||null});
+ const url=h("input",{type:"url",id:"set-url",value:S.settings.coachUrl||"",placeholder:"https://coach.example.com/v1"});
+ const mdl=h("input",{type:"text",id:"set-model",value:S.settings.coachModel||"",placeholder:"hermes-agent"});
+ const key=h("input",{type:"password",id:"set-key",autocomplete:"off",value:coachKey(),placeholder:"Paste the coach key"});
+ return h("section",{class:"card"},h("h2",{},"Settings"),
+  h("label",{for:"set-start",class:"small"},"Week 1 starts on (a Monday)"),sd,
+  h("label",{class:"toggle",for:"set-coach"},h("span",{},h("strong",{},"Coach chat"),h("span",{class:"small muted"}," (beta)")),tg),
+  h("label",{for:"set-url",class:"small muted"},"Coach server address (Hermes API)"),url,
+  h("label",{for:"set-model",class:"small muted"},"Coach agent name"),mdl,
+  h("label",{for:"set-key",class:"small muted"},"Coach key (saved on this device only)"),key,
+  h("button",{class:"ink",onclick:()=>{S.settings={...S.settings,startDate:sd.value||S.settings.startDate,coach:tg.checked,coachUrl:url.value.trim(),coachModel:mdl.value.trim()};lsSet("coachKey",key.value.trim());save("settings","main",S.settings,0);render();status("Saved");}},"Save settings"),
+  h("h3",{},"Backup"),
+  h("p",{class:"small muted"},"Your log is saved on this phone. Download a backup now and then, so a new phone or a cleared browser doesn't wipe it."),
+  h("div",{class:"row"},h("button",{onclick:exportData},"Download backup"),
+   h("label",{class:"btn",for:"imp"},"Restore backup"),h("input",{type:"file",id:"imp",accept:"application/json,.json",hidden:true,onchange:importData})),
+  h("button",{onclick:switchLifter},"Switch lifter (now "+who()+")"));
+}
+
+function vProgress(v){
+ const d=done(),now=weekOf(TODAY),level=Math.floor(d.length/4)+1;
+ v.append(h("h1",{},who()+" · Level "+level));
+ v.append(h("p",{class:"muted"},d.length%4===0&&d.length?"New level. "+4+" more workouts to the next one.":(4-d.length%4)+" more workout"+(4-d.length%4===1?"":"s")+" to Level "+(level+1)+"."));
+ v.append(h("div",{class:"stats"},h("div",{class:"stat"},h("b",{},d.length),h("span",{},"workouts")),h("div",{class:"stat"},h("b",{},streak()),h("span",{},"week streak")),h("div",{class:"stat"},h("b",{},bestStreak()),h("span",{},"best streak"))));
+ const m=weekCounts();
+ v.append(h("section",{class:"card"},h("h2",{},"Every week"),h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Week"),h("th",{class:"num"},"Workouts"),h("th",{class:"num"},"Bonus"))),
+  h("tbody",{},[...Array(now)].map((_,i)=>now-i).map(w=>{const x=m[w]||{main:0,bonus:0};return h("tr",{},h("td",{},"Week "+w+(w===now?" (now)":"")),h("td",{class:"num"},x.main+(weekTotal(x)>=2?" ✓":"")),h("td",{class:"num"},x.bonus||"–"));}))))));
+ const rows=Object.keys(EX).map(k=>{const hist=d.filter(w=>w.lifts&&w.lifts[k]).map(w=>{const l=w.lifts[k].filter(s=>s.w!==""&&s.d);return l.length?Math.max(...l.map(s=>+s.w)):null;}).filter(x=>x!=null);
+  if(!hist.length)return null;const a=hist[0],b=hist[hist.length-1];
+  return h("tr",{},h("td",{},EX[k].n),h("td",{class:"num"},a),h("td",{class:"num"},h("strong",{},b)),h("td",{class:"num",style:b>a?"color:var(--done);font-weight:700":null},b>a?"+"+(b-a):"–"));}).filter(Boolean);
+ v.append(h("section",{class:"card"},h("h2",{},"Strength"),rows.length?h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Machine"),h("th",{class:"num"},"Start"),h("th",{class:"num"},"Now"),h("th",{class:"num"},"Gain"))),h("tbody",{},rows)))
+  :h("p",{class:"muted"},"Finish your first workout and your starting weights show up here. This is the scoreboard that matters.")));
+}
+
+/* Coach: talks to a Hermes agent's OpenAI-style API (POST /v1/chat/completions, Bearer key).
+   Use a dedicated coach profile, since the key lives on the phone. */
+const coachKey=()=>lsGet("coachKey")||"";
+function coachEndpoint(u){u=String(u||"").trim().replace(/\/+$/,"");if(!u)return"";
+ if(/\/chat\/completions$/.test(u))return u;if(/\/v1$/.test(u))return u+"/chat/completions";return u+"/v1/chat/completions";}
+const COACH_RULES="You are the workout coach inside a teen's gym app. The user is a teenage beginner who trains on machines at Edge Fitness, two full-body days a week plus an optional cardio bonus day. Only help with exercise form, machine setup, which machine to use, sets and reps, warm-ups, stretching, soreness and recovery, and staying motivated. Do not give diet, calorie, weight-loss, body-weight or supplement advice; if asked, say that's a conversation for his parents or doctor. If he mentions sharp pain, a pinch, dizziness or an injury, tell him to stop that exercise and tell his dad or an Edge staff member. Keep answers short, plain and encouraging, like a good coach talking between sets. Never ask for personal information.";
+function vCoach(v){
+ v.append(h("h1",{},"Coach"));
+ const url=coachEndpoint(S.settings.coachUrl),key=coachKey();
+ if(!url||!key)v.append(h("div",{class:"banner hot"},"Coach chat isn't connected yet. Once it's set up you can ask about form, which machine to use, or what to do if something feels off."));
+ const box=h("div",{class:"msgs"},S.chat.length?S.chat.map(m=>h("div",{class:"msg"+(m.role==="user"?" me":"")},m.content)):h("p",{class:"muted"},"Try: \"The leg press hurts my knees, what should I change?\""));
+ v.append(box);
+ const ok=!!(url&&key);
+ const inp=h("input",{type:"text",id:"coach-in",placeholder:ok?"Ask your coach":"Not connected yet",disabled:!ok||null});
+ const send=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||!ok||S.coachBusy)return;inp.value="";
+  S.chat.push({role:"user",content:q});S.coachBusy=true;render();let failed=false;
+  try{
+   const ph=phase(weekOf(TODAY));
+   const recent=done().slice(-6).map(w=>w.date+" "+SESS[w.type].name+": "+Object.entries(w.lifts).map(([k,s])=>EX[k].n+" "+s.filter(x=>x.d).map(x=>x.w+"x"+x.r).join(",")+(w.feel&&w.feel[k]?" ("+w.feel[k]+")":"")).join("; ")).join("\n");
+   const sys=COACH_RULES+"\nName: "+who()+". Plan week "+weekOf(TODAY)+", phase "+ph.name+" ("+ph.sets+" x "+ph.reps+").\nRecent workouts (weight lb x reps):\n"+(recent||"none yet");
+   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),60000);
+   const res=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+    body:JSON.stringify({model:S.settings.coachModel||"hermes-agent",stream:false,messages:[{role:"system",content:sys},...S.chat.slice(-12)]})});
+   clearTimeout(t);
+   if(res.status===401||res.status===403)throw new Error("The coach key was rejected. Check it in Plan > Settings.");
+   if(!res.ok)throw new Error("The coach server answered with an error ("+res.status+").");
+   const j=await res.json();const a=j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+   S.chat.push({role:"assistant",content:String(a||"No answer came back.")});
+  }catch(err){failed=true;S.chat.pop();S.coachErr=err&&err.message&&/key|server/.test(err.message)?err.message:"Couldn't reach the coach right now. Try again in a bit.";}
+  S.coachBusy=false;render();
+  if(failed){const ni=document.getElementById("coach-in");if(ni)ni.value=q;}};
+ if(S.coachBusy)v.append(h("p",{class:"muted small"},"Coach is thinking…"));
+ if(S.coachErr){v.append(h("div",{class:"banner"},S.coachErr));S.coachErr="";}
+ v.append(h("form",{class:"row",onsubmit:send},h("div",{style:"flex:1"},inp),h("button",{class:"go",type:"submit",disabled:!ok||S.coachBusy||null},"Send")));
+}
+
+/* ---------- Boot: password, lifter, then load ---------- */
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
+function shell(on){document.querySelector("nav.tabs").hidden=!on;document.getElementById("who-btn").hidden=!on;if(!on)document.getElementById("tag").textContent="";}
+function gate(){shell(false);const v=document.getElementById("view");v.replaceChildren();
+ const pw=h("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"Password"});
+ const msg=h("p",{class:"small",style:"color:var(--hot);min-height:20px","aria-live":"polite"});
+ v.append(h("form",{class:"gate",onsubmit:async e=>{e.preventDefault();
+   if(await sha(pw.value.trim())===PASS_HASH){gSet("unlocked",PASS_HASH);start();}else{msg.textContent="Wrong password.";pw.select();}}},
+  h("h1",{},"Logan & Layton's Level Up"),h("label",{for:"pw"},"Enter the password"),pw,h("button",{class:"go",type:"submit"},"Let's go"),msg));
+ pw.focus();}
+function picker(){shell(false);const v=document.getElementById("view");v.replaceChildren();
+ v.append(h("div",{class:"gate"},h("p",{class:"muted",style:"font-weight:600"},"Logan & Layton's Level Up"),h("h1",{},"Who's lifting?"),
+  h("div",{class:"who"},LIFTERS.map(n=>h("button",{onclick:()=>{gSet("who",n);load(n);}},n))),
+  h("p",{class:"small muted"},"Each of you has your own weights and streak. This phone remembers who you are.")));}
+function switchLifter(){flushAll();gSet("who",null);S.profile=null;picker();scrollTo(0,0);}
+function load(name){
+ S.profile=name;S.workouts={};S.chat=[];S.tab="today";S.date=TODAY;S.note="";
+ S.settings={startDate:thisMonday(),coach:false,coachUrl:""};
+ const idx=lsGet("index")||[];idx.forEach(p=>{const [col,id]=p.split("/"),d=lsGet(p);if(!d)return;
+  if(col==="settings")S.settings={...S.settings,...d};else if(col==="workouts")S.workouts[id]=d;});
+ if(!lsGet("settings/main"))save("settings","main",S.settings,0);
+ S.picks=S.allPicks[name.toLowerCase()]||{};
+ S.loaded=true;shell(true);render();scrollTo(0,0);}
+function start(){const w=gGet("who");if(w&&LIFTERS.includes(w))load(w);else picker();}
+document.getElementById("who-btn").addEventListener("click",switchLifter);
+// Optional weekly weight picks set by Dad or Claude: picks.json {"logan":{"3":{"weights":{"legpress":110}}}}
+fetch("picks.json",{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{S.allPicks=j||{};if(S.profile){S.picks=S.allPicks[S.profile.toLowerCase()]||{};if(S.loaded&&!busyInput())render();}}).catch(()=>{});
+const busyInput=()=>document.activeElement&&document.activeElement.matches&&document.activeElement.matches("input,textarea");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(gGet("unlocked")===PASS_HASH)start();else gate();
+}
+</script>
+</body>
+</html>
+
