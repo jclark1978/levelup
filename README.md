@@ -18,7 +18,13 @@ echo -n 'newpassword' | shasum -a 256
 Each phone keeps its own data, so nobody else who opens the site can see or change Logan's or Layton's workouts.
 
 ## Where the data lives
-Everything is in the phone's browser storage, per lifter. Use **Plan > Settings > Download backup** now and then. **Restore backup** loads it on a new phone.
+Each save goes to the phone first, then syncs to a Cloudflare Worker (`levelup-sync`, code in `worker/worker.js`) backed by a D1 database named `levelup`. Picking your name on a new phone pulls your log back down. If the phone is offline, changes wait and sync later. **Plan > Settings > Download backup** is extra insurance.
+
+The worker checks an `X-Sync-Key` header against its `SYNC_KEY` secret, which is the SHA-256 of `levelup-sync:` plus the site password. **If you change the password, update `SYNC_KEY` too**, or syncing stops:
+
+```
+echo -n 'levelup-sync:newpassword' | shasum -a 256
+```
 
 ## Weekly weight picks (optional)
 The app picks each week's weights from the last week's log. To set specific weights for a week, edit `picks.json`:

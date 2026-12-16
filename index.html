@@ -206,11 +206,54 @@ async function flush(p){
  try{
   const idx=lsGet("index")||[];if(!idx.includes(p)){idx.push(p);lsSet("index",idx);}
   if(!lsSet(p,data))throw new Error("full");
-  status("Saved on this phone");
+  markPending(p);status("Saved");
  }catch(e){dirty[p]=dirty[p]||data;status("Couldn't save. It'll retry on your next change.");}
  finally{busy[p]=false;}
 }
 const flushAll=()=>Object.keys(dirty).forEach(p=>{clearTimeout(timers[p]);flush(p);});
+
+/* ---------- Cloud sync: Cloudflare Worker + D1 (levelup-sync) ----------
+   Every save also goes to the cloud, so a new phone gets the log back and Dad can see progress.
+   The phone copy stays the working copy; anything not yet synced waits in "pending" and retries. */
+const SYNC_URL="https://levelup-sync.jclark1978.workers.dev/api/";
+const pKey=(prof,k)=>prof.toLowerCase()+":"+k;
+let syncing=false,syncTimer=null;
+const queueSync=(d=1500)=>{clearTimeout(syncTimer);syncTimer=setTimeout(pushSync,d);};
+function markPending(p){if(!S.profile)return;const k=pKey(S.profile,"pending"),m=gGet(k)||{};m[p]=Date.now()+Math.random();gSet(k,m);queueSync();}
+async function pushSync(){
+ if(syncing||!S.profile)return;const key=gGet("syncKey");if(!key||navigator.onLine===false)return;
+ const prof=S.profile,pk=pKey(prof,"pending"),m=gGet(pk)||{},paths=Object.keys(m).slice(0,50);if(!paths.length)return;
+ syncing=true;
+ try{
+  const records=paths.map(p=>{const [kind,id]=p.split("/"),data=gGet(pKey(prof,p));return data?{kind,id,updatedAt:+data.updatedAt||0,data}:null;}).filter(Boolean);
+  if(records.length){const r=await fetch(SYNC_URL+prof.toLowerCase(),{method:"PUT",headers:{"Content-Type":"application/json","X-Sync-Key":key},body:JSON.stringify({records})});
+   if(!r.ok)throw new Error("HTTP "+r.status);}
+  const now=gGet(pk)||{};paths.forEach(p=>{if(now[p]===m[p])delete now[p];});gSet(pk,now);
+  syncing=false;if(S.profile===prof)status("Saved and synced");
+  if(Object.keys(now).length)queueSync(200);
+ }catch(e){syncing=false;if(S.profile===prof)status("Saved on this phone. Sync will retry.");queueSync(30000);}
+}
+async function pullSync(prof){
+ const key=gGet("syncKey");if(!key||navigator.onLine===false)return;
+ try{
+  const r=await fetch(SYNC_URL+prof.toLowerCase(),{headers:{"X-Sync-Key":key},cache:"no-store"});if(!r.ok)return;
+  const j=await r.json();if(S.profile!==prof)return;
+  const idxK=pKey(prof,"index"),idx=gGet(idxK)||[],remote={};let changed=false;
+  (j.records||[]).forEach(rec=>{
+   if(rec.kind!=="workouts"&&rec.kind!=="settings")return;
+   const p=rec.kind+"/"+rec.id,ts=+rec.updatedAt||0;remote[p]=ts;
+   if(dirty[p]||busy[p])return;
+   const local=gGet(pKey(prof,p));if(local&&(+local.updatedAt||0)>=ts)return;
+   const data={...rec.data,updatedAt:ts};gSet(pKey(prof,p),data);if(!idx.includes(p))idx.push(p);
+   if(rec.kind==="workouts")S.workouts[rec.id]=data;else if(rec.id==="main")S.settings={...S.settings,...data};
+   changed=true;});
+  gSet(idxK,idx);
+  idx.forEach(p=>{const local=gGet(pKey(prof,p));if(local&&(!(p in remote)||(+local.updatedAt||0)>remote[p]))markPending(p);});
+  if(changed&&S.loaded&&!busyInput())render();
+ }catch(e){}
+}
+window.addEventListener("online",()=>queueSync(0));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.profile)pullSync(S.profile);});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushAll();});
 window.addEventListener("pagehide",flushAll);
 let statusEl=null;const status=t=>{if(statusEl)statusEl.textContent=t;};
@@ -377,7 +420,7 @@ function importData(e){const f=e.target.files&&e.target.files[0];if(!f)return;co
  r.onload=()=>{try{const d=JSON.parse(r.result);if(d.app!=="levelup"||!d.workouts)throw 0;
   if(d.lifter&&d.lifter!==who()){S.note="That backup belongs to "+String(d.lifter).slice(0,20)+". Switch lifter first.";render();return;}
   Object.values(d.workouts).forEach(w=>{if(w&&w.date){S.workouts[w.date]=w;save("workouts",w.date,w,0);}});
-  if(d.settings){S.settings={...S.settings,...d.settings};save("settings","main",S.settings,0);}
+  if(d.settings){S.settings={...S.settings,...d.settings,updatedAt:Date.now()};save("settings","main",S.settings,0);}
   S.note="Backup restored.";render();}catch(err){S.note="That file isn't a Level Up backup.";render();}};
  r.readAsText(f);}
 function settings(){
@@ -392,9 +435,9 @@ function settings(){
   h("label",{for:"set-url",class:"small muted"},"Coach server address (Hermes API)"),url,
   h("label",{for:"set-model",class:"small muted"},"Coach agent name"),mdl,
   h("label",{for:"set-key",class:"small muted"},"Coach key (saved on this device only)"),key,
-  h("button",{class:"ink",onclick:()=>{S.settings={...S.settings,startDate:sd.value||S.settings.startDate,coach:tg.checked,coachUrl:url.value.trim(),coachModel:mdl.value.trim()};lsSet("coachKey",key.value.trim());save("settings","main",S.settings,0);render();status("Saved");}},"Save settings"),
+  h("button",{class:"ink",onclick:()=>{S.settings={...S.settings,updatedAt:Date.now(),startDate:sd.value||S.settings.startDate,coach:tg.checked,coachUrl:url.value.trim(),coachModel:mdl.value.trim()};lsSet("coachKey",key.value.trim());save("settings","main",S.settings,0);render();status("Saved");}},"Save settings"),
   h("h3",{},"Backup"),
-  h("p",{class:"small muted"},"Your log is saved on this phone. Download a backup now and then, so a new phone or a cleared browser doesn't wipe it."),
+  h("p",{class:"small muted"},"Your log saves on this phone and syncs to the cloud, so picking your name on a new phone brings it back. A backup file is extra insurance."),
   h("div",{class:"row"},h("button",{onclick:exportData},"Download backup"),
    h("label",{class:"btn",for:"imp"},"Restore backup"),h("input",{type:"file",id:"imp",accept:"application/json,.json",hidden:true,onchange:importData})),
   h("button",{onclick:switchLifter},"Switch lifter (now "+who()+")"));
@@ -458,7 +501,7 @@ function gate(){shell(false);const v=document.getElementById("view");v.replaceCh
  const pw=h("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"Password"});
  const msg=h("p",{class:"small",style:"color:var(--hot);min-height:20px","aria-live":"polite"});
  v.append(h("form",{class:"gate",onsubmit:async e=>{e.preventDefault();
-   if(await sha(pw.value.trim())===PASS_HASH){gSet("unlocked",PASS_HASH);start();}else{msg.textContent="Wrong password.";pw.select();}}},
+   if(await sha(pw.value.trim())===PASS_HASH){gSet("unlocked",PASS_HASH);gSet("syncKey",await sha("levelup-sync:"+pw.value.trim()));start();}else{msg.textContent="Wrong password.";pw.select();}}},
   h("h1",{},"Logan & Layton's Level Up"),h("label",{for:"pw"},"Enter the password"),pw,h("button",{class:"go",type:"submit"},"Let's go"),msg));
  pw.focus();}
 function picker(){shell(false);const v=document.getElementById("view");v.replaceChildren();
@@ -468,19 +511,19 @@ function picker(){shell(false);const v=document.getElementById("view");v.replace
 function switchLifter(){flushAll();gSet("who",null);S.profile=null;picker();scrollTo(0,0);}
 function load(name){
  S.profile=name;S.workouts={};S.chat=[];S.tab="today";S.date=TODAY;S.note="";
- S.settings={startDate:thisMonday(),coach:false,coachUrl:""};
+ S.settings={startDate:thisMonday(),coach:false,coachUrl:"",updatedAt:0};
  const idx=lsGet("index")||[];idx.forEach(p=>{const [col,id]=p.split("/"),d=lsGet(p);if(!d)return;
   if(col==="settings")S.settings={...S.settings,...d};else if(col==="workouts")S.workouts[id]=d;});
  if(!lsGet("settings/main"))save("settings","main",S.settings,0);
  S.picks=S.allPicks[name.toLowerCase()]||{};
- S.loaded=true;shell(true);render();scrollTo(0,0);}
+ S.loaded=true;shell(true);render();scrollTo(0,0);pullSync(name);queueSync(500);}
 function start(){const w=gGet("who");if(w&&LIFTERS.includes(w))load(w);else picker();}
 document.getElementById("who-btn").addEventListener("click",switchLifter);
 // Optional weekly weight picks set by Dad or Claude: picks.json {"logan":{"3":{"weights":{"legpress":110}}}}
 fetch("picks.json",{cache:"no-store"}).then(r=>r.ok?r.json():{}).then(j=>{S.allPicks=j||{};if(S.profile){S.picks=S.allPicks[S.profile.toLowerCase()]||{};if(S.loaded&&!busyInput())render();}}).catch(()=>{});
 const busyInput=()=>document.activeElement&&document.activeElement.matches&&document.activeElement.matches("input,textarea");
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
-if(gGet("unlocked")===PASS_HASH)start();else gate();
+if(gGet("unlocked")===PASS_HASH&&gGet("syncKey"))start();else gate();
 }
 </script>
 </body>
