@@ -67,6 +67,7 @@ input[type=number],input[type=text],input[type=date],input[type=url],textarea{fo
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .between{justify-content:space-between}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chips.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .chips button{flex-direction:column;gap:0;min-height:60px;line-height:1.2}
 .chips button small{font-weight:500;font-size:12px;opacity:.85}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -153,6 +154,12 @@ const SESS={
  A:{id:"A",name:"Day A",sub:"Push + legs",lifts:["legpress","chest","row","shoulder","calf","abs"],cardio:10},
  B:{id:"B",name:"Day B",sub:"Pull + arms",lifts:["legext","legcurl","lat","fly","curl","tri"],cardio:10},
  X:{id:"X",name:"Bonus",sub:"Cardio + 4",lifts:["legpress","chest","lat","abs"],cardio:20,bonus:true},
+};
+const LOGAN_SESS={
+ A:{...SESS.A,sub:"Full body",lifts:["legpress","chest","row","abs"]},
+ B:{...SESS.B,sub:"Full body",lifts:["legcurl","legext","shoulder","lat"]},
+ C:{name:"Day C",sub:"Full body",lifts:["legpress","chest","lat","calf"],cardio:10},
+ X:{...SESS.X,sub:"Easy cardio",lifts:[],light:true},
 };
 const WARM=[
  {k:"w1",n:"Bike, easy",d:"5 minutes. Just get warm.",q:"stationary bike warm up"},
@@ -293,11 +300,25 @@ function suggest(k,wk,beforeDate){
 }
 
 /* ---------- Workouts ---------- */
-function nextType(){const d=done().filter(w=>w.type!=="X");const c=weekCounts()[weekOf(TODAY)];
+// Disable new three-day plans here if needed; saved workouts keep their own layout.
+const LOGAN_THREE_DAY=true;
+const loganPlan=()=>LOGAN_THREE_DAY&&S.profile==="Logan";
+const sessions=()=>loganPlan()?LOGAN_SESS:SESS;
+const sessionTypes=()=>Object.keys(sessions());
+const workoutLifts=w=>Object.keys(w.lifts||{}).filter(k=>Object.hasOwn(EX,k));
+const newPlanWorkout=w=>w.plan==="logan-three-day"||w.type==="C";
+const workoutSession=w=>(newPlanWorkout(w)?LOGAN_SESS:SESS)[w.type];
+function nextType(date=TODAY){
+ if(loganPlan()){
+  const types=new Set(done().filter(w=>weekOf(w.date)===weekOf(date)).map(w=>w.type));
+  return ["A","B","C"].find(t=>!types.has(t))||"X";
+ }
+ const d=done().filter(w=>w.type!=="X");const c=weekCounts()[weekOf(TODAY)];
  if(weekTotal(c)>=2)return"X";return d.length&&d[d.length-1].type==="A"?"B":"A";}
-function build(date,type){const s=SESS[type],wk=weekOf(date),ph=phase(wk);
+function build(date,type){const s=sessions()[type],wk=weekOf(date),ph=phase(wk);
  const w={date,type,lifts:{},feel:{},warm:{},cool:{},cardio:{done:false,min:s.cardio},done:false,updatedAt:Date.now()};
- s.lifts.forEach(k=>{const sg=suggest(k,wk,date);const n=s.bonus?2:ph.sets;w.lifts[k]=Array.from({length:n},()=>({w:String(sg.w),r:"",d:false}));});
+ if(loganPlan())w.plan="logan-three-day";
+ s.lifts.forEach(k=>{const sg=suggest(k,wk,date);const n=loganPlan()||s.bonus?2:ph.sets;w.lifts[k]=Array.from({length:n},()=>({w:String(sg.w),r:"",d:false}));});
  return w;}
 const getW=d=>S.workouts[d];
 function touch(w){w.updatedAt=Date.now();S.workouts[w.date]=w;save("workouts",w.date,w);}
@@ -347,25 +368,29 @@ function vToday(v){
  const pickType=t=>{if(w&&w.type===t)return;let stash={};
   if(w){stash=w.stash?JSON.parse(JSON.stringify(w.stash)):{};const cur=JSON.parse(JSON.stringify(w));delete cur.stash;stash[w.type]=cur;}
   const nw=stash[t]||build(d,t);delete stash[t];nw.stash=stash;w=nw;touch(w);render();};
- const cur=w?w.type:null,sug=nextType();
- v.append(h("div",{class:"chips",role:"group","aria-label":"Pick a session"},["A","B","X"].map(t=>h("button",{"aria-pressed":String(cur===t),onclick:()=>pickType(t)},
-  SESS[t].name,h("small",{},cur?SESS[t].sub:(t===sug?"Up next":SESS[t].sub))))));
+ const cur=w?w.type:null,sug=nextType(d),plan=sessions();
+ v.append(h("div",{class:"chips"+(loganPlan()?" four":""),role:"group","aria-label":"Pick a session"},sessionTypes().map(t=>h("button",{"aria-pressed":String(cur===t),onclick:()=>pickType(t)},
+  plan[t].name,h("small",{},cur?plan[t].sub:(t===sug?"Up next":plan[t].sub))))));
  if(!w){
   const wk=weekOf(d);
-  v.append(h("div",{class:"card"},h("h3",{},"Up next: "+SESS[sug].name+" · "+SESS[sug].sub),
-   h("p",{class:"muted"},(sug==="X"?"You already punched this week. The bonus is extra credit: 20 minutes of cardio and 4 light machines.":"About 45 minutes. Warm up, 6 machines, 10 minutes of cardio, stretch.")+" Week "+wk+": "+phase(wk).effort),
-   h("button",{class:"go",onclick:()=>pickType(sug)},"Start "+SESS[sug].name)));
+  const intro=loganPlan()?(sug==="X"?"Optional: 20 minutes of easy cardio, no lifting. Skip it if you need the rest.":"Start with 2 sets per machine. Finish each set with 2–3 good reps left."):
+   (sug==="X"?"You already punched this week. The bonus is extra credit: 20 minutes of cardio and 4 light machines.":"About 45 minutes. Warm up, 6 machines, 10 minutes of cardio, stretch.")+" Week "+wk+": "+phase(wk).effort;
+  v.append(h("div",{class:"card"},h("h3",{},"Up next: "+plan[sug].name+" · "+plan[sug].sub),
+   h("p",{class:"muted"},intro),h("button",{class:"go",onclick:()=>pickType(sug)},"Start "+plan[sug].name)));
   return;
  }
- const s=SESS[w.type],wk=weekOf(d),ph=phase(wk);
+ const revised=newPlanWorkout(w);
+ const s=workoutSession(w),wk=weekOf(d),ph=phase(wk),lifts=revised?workoutLifts(w):s.lifts;
  if(w.done)v.append(h("div",{class:"banner done"},h("strong",{},"Done. "),"Nice work. "+(weekTotal(weekCounts()[wk])>=2?"This week is punched.":"One more this week keeps the streak.")));
- v.append(h("div",{class:"card"},h("div",{class:"row between"},h("h2",{},s.name+": "+s.sub),h("span",{class:"rx"},"~"+(s.bonus?40:45)+" min")),
-  h("p",{class:"small"},h("strong",{},ph.name+". "),ph.effort+" Rest about a minute between sets."),
-  h("p",{class:"small muted"},"The weights below are this week's picks. You're in charge: tap − or + if a weight feels wrong, then rate it so next week's pick is better.")));
- v.append(h("h2",{},"Warm up"),h("div",{class:"checks"},WARM.map(it=>checkRow(it,w.warm[it.k],x=>{w.warm[it.k]=x;touch(w);}))));
- v.append(h("h2",{},"Machines"));
- s.lifts.forEach(k=>v.append(liftCard(w,k,wk)));
- v.append(h("h2",{},"Cardio"),h("div",{class:"checks"},checkRow({k:"cardio",n:s.cardio+" min bike or incline walk",d:s.bonus?"Steady pace where you can talk but not sing. This is the part that burns the most.":"Steady pace, breathing harder but still able to talk.",q:"incline treadmill walk beginner"},w.cardio.done,x=>{w.cardio.done=x;touch(w);})));
+ v.append(h("div",{class:"card"},h("div",{class:"row between"},h("h2",{},s.name+": "+s.sub),h("span",{class:"rx"},"~"+(s.light?20:revised?35:s.bonus?40:45)+" min")),
+  h("p",{class:"small"},s.light?"Keep it easy. You should finish feeling like you could do more.":revised?"Leave 2–3 good reps in the tank. Rest about a minute between sets, or longer if you need it.":ph.effort+" Rest about a minute between sets."),
+  s.light?null:h("p",{class:"small muted"},"The weights below are this week's picks. You're in charge: tap − or + if a weight feels wrong, then rate it so next week's pick is better.")));
+ if(!s.light){
+  v.append(h("h2",{},"Warm up"),h("div",{class:"checks"},WARM.map(it=>checkRow(it,w.warm[it.k],x=>{w.warm[it.k]=x;touch(w);}))));
+  v.append(h("h2",{},"Machines"));
+  lifts.forEach(k=>v.append(liftCard(w,k,wk)));
+ }
+ v.append(h("h2",{},"Cardio"),h("div",{class:"checks"},checkRow({k:"cardio",n:s.cardio+" min bike or incline walk",d:s.light?"Easy enough to hold a conversation the whole time.":s.bonus?"Steady pace where you can talk but not sing. This is the part that burns the most.":"Steady pace, breathing harder but still able to talk.",q:"incline treadmill walk beginner"},w.cardio.done,x=>{w.cardio.done=x;touch(w);})));
  v.append(h("h2",{},"Stretch"),h("div",{class:"checks"},COOL.map(it=>checkRow(it,w.cool[it.k],x=>{w.cool[it.k]=x;touch(w);}))));
  v.append(h("button",{class:w.done?"":"go",onclick:()=>{w.done=!w.done;touch(w);render();scrollTo(0,0);}},w.done?"Undo finish":"Finish workout"));
  v.append(h("p",{class:"small muted"},"Sharp pain or a pinch means stop that machine. Muscle burn is normal. Edge staff can show you any machine setup."));
@@ -397,17 +422,17 @@ function liftCard(w,k,wk){
 function vPlan(v){
  const wk=weekOf(TODAY);
  v.append(h("h1",{},"The plan"));
- v.append(h("p",{},"Two workouts a week, any two days you want. Day A and Day B swap back and forth. Feel like a third? Hit the Bonus. It counts for your streak, but skipping it never counts against you."));
+ v.append(h("p",{},loganPlan()?"Three full-body lifting days: A, B, and C. Leave a rest day between them (for example, Mon/Wed/Fri). Start with two sets per machine. The optional Bonus is easy cardio only. Your streak still uses the same two-session rule.":"Two workouts a week, any two days you want. Day A and Day B swap back and forth. Feel like a third? Hit the Bonus. It counts for your streak, but skipping it never counts against you."));
  v.append(h("section",{class:"card"},h("h2",{},"This week's weights"),h("p",{class:"small muted"},"Picked from what you logged last week. Week 1 starts light on purpose so you can learn the machines."),
   h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Machine"),h("th",{class:"num"},"Weight"),h("th",{},"Why"))),
-   h("tbody",{},[...new Set([...SESS.A.lifts,...SESS.B.lifts])].map(k=>{const sg=suggest(k,wk,TODAY);return h("tr",{},h("td",{},EX[k].n),h("td",{class:"num"},h("strong",{},sg.w+" lb")),h("td",{class:"small muted"},sg.why));}))))));
+   h("tbody",{},[...new Set(Object.values(sessions()).flatMap(s=>s.lifts))].map(k=>{const sg=suggest(k,wk,TODAY);return h("tr",{},h("td",{},EX[k].n),h("td",{class:"num"},h("strong",{},sg.w+" lb")),h("td",{class:"small muted"},sg.why));}))))));
  v.append(h("section",{class:"card"},h("h2",{},"How the weights move"),
   h("p",{},h("strong",{},"Hit the top of the rep range on every set"),", or tap ",h("strong",{},"Too easy"),": next week goes up one step."),
   h("p",{},h("strong",{},"Tap Too heavy"),": next week drops one step."),
   h("p",{},"Anything in between stays the same, so you can chase more reps. And you can always change a weight with − and + right in the workout.")));
  v.append(h("section",{class:"card"},h("h2",{},"12 weeks"),h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Weeks"),h("th",{},"Phase"),h("th",{class:"num"},"Sets × reps"))),
-  h("tbody",{},[[1,"1"],[2,"2–4"],[5,"5–8"],[9,"9–12"]].map(([n,l])=>{const p=phase(n);return h("tr",{style:phase(wk).name===p.name?"background:var(--hot-soft)":null},h("td",{},l),h("td",{},h("strong",{},p.name),h("div",{class:"small muted"},p.effort)),h("td",{class:"num"},p.sets+" × "+p.reps));}))))));
- ["A","B","X"].forEach(t=>{const s=SESS[t];v.append(h("section",{class:"card"},h("h2",{},s.name+": "+s.sub),
+  h("tbody",{},[[1,"1"],[2,"2–4"],[5,"5–8"],[9,"9–12"]].map(([n,l])=>{const p=phase(n);return h("tr",{style:phase(wk).name===p.name?"background:var(--hot-soft)":null},h("td",{},l),h("td",{},h("strong",{},p.name),h("div",{class:"small muted"},loganPlan()?"Leave 2–3 good reps in the tank.":p.effort)),h("td",{class:"num"},(loganPlan()?2:p.sets)+" × "+p.reps));}))))));
+ sessionTypes().forEach(t=>{const s=sessions()[t];v.append(h("section",{class:"card"},h("h2",{},s.name+": "+s.sub),
   h("div",{class:"checks"},s.lifts.map(k=>h("div",{class:"check"},h("div",{class:"t"},h("strong",{},EX[k].n)),vid(EX[k].q,""))),
    h("div",{class:"check"},h("div",{class:"t"},h("strong",{},s.cardio+" min cardio"),h("div",{class:"small muted"},"Bike or incline treadmill walk"))))));});
  v.append(settings());
@@ -476,7 +501,7 @@ function vCoach(v){
   S.chat.push({role:"user",content:q});S.coachBusy=true;render();let failed=false;
   try{
    const ph=phase(weekOf(TODAY));
-   const recent=done().slice(-6).map(w=>w.date+" "+SESS[w.type].name+": "+Object.entries(w.lifts).map(([k,s])=>EX[k].n+" "+s.filter(x=>x.d).map(x=>x.w+"x"+x.r).join(",")+(w.feel&&w.feel[k]?" ("+w.feel[k]+")":"")).join("; ")).join("\n");
+   const recent=done().slice(-6).map(w=>w.date+" "+(workoutSession(w)?.name||w.type)+": "+workoutLifts(w).map(k=>EX[k].n+" "+w.lifts[k].filter(x=>x.d).map(x=>x.w+"x"+x.r).join(",")+(w.feel&&w.feel[k]?" ("+w.feel[k]+")":"")).join("; ")).join("\n");
    const sys=COACH_RULES+"\nName: "+who()+". Plan week "+weekOf(TODAY)+", phase "+ph.name+" ("+ph.sets+" x "+ph.reps+").\nRecent workouts (weight lb x reps):\n"+(recent||"none yet");
    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),60000);
    const res=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
