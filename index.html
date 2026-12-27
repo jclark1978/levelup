@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Logan &amp; Layton's Level Up</title>
 <meta name="description" content="Two-day-a-week machine workout plan with weekly weight picks and a streak tracker.">
-<meta name="theme-color" content="#e8410f">
+<meta name="theme-color" content="#f8f4ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171021" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex,nofollow">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
@@ -20,13 +21,14 @@
 /* VOICE everyday, a bit loud: a gym poster for a teenager
    IDEA a gym punch card: show up twice a week, punch the week, keep the streak
    PICTURE the 12-week streak grid on Today, each week two punches plus a bonus dot
-   COLOUR white ground, near-black ink, vermilion leads, mint marks done
+   COLOUR lavender ground, violet leads, mint marks done
    TYPE Sofia Sans Condensed 800 + Instrument Sans
    LAYOUT one phone column: streak card, session picker, machine cards; bottom tab bar */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#120d0b);--surf:light-dark(#ffffff,#1d1613);--sunk:light-dark(#f2f0ee,#2a211d);--line:light-dark(#dedad6,#3a2f2a);
---ink:light-dark(#141110,#f4efec);--muted:light-dark(#625b57,#b3a8a2);
---hot:light-dark(#e8410f,#ff6a3d);--hot-ink:#ffffff;--hot-soft:light-dark(#ffe6dc,#3d1c10);
+--bg:light-dark(#f8f4ff,#171021);--surf:light-dark(#ffffff,#21182f);--sunk:light-dark(#f0e8fa,#2c2040);--line:light-dark(#dbcaef,#48365f);
+--ink:light-dark(#26193a,#f5efff);--muted:light-dark(#625472,#c4b5d7);
+--hot:light-dark(#6230ac,#c59afa);--hot-ink:light-dark(#ffffff,#28143e);--hot-soft:light-dark(#ece0ff,#35234f);
+--hero-start:light-dark(#6230ac,#4d267f);--hero-end:light-dark(#4d258f,#392059);--hero-line:light-dark(#8857c5,#8c5ac1);
 --done:light-dark(#0f8a5f,#4fd6a0);--done-soft:light-dark(#dcf3ea,#123326);
 --disp:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;--body:"Instrument Sans",system-ui,-apple-system,sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -35,8 +37,9 @@
 body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip;margin:0}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
-header .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{position:relative;display:flex;align-items:center;gap:10px;padding-block:10px}
+header .wrap::after{content:"";position:absolute;bottom:-1px;left:max(18px,env(safe-area-inset-left,0px));width:25px;height:4px;background:repeating-linear-gradient(125deg,var(--hero-line) 0 3px,transparent 3px 6px);pointer-events:none}
 .brand{font:800 26px/1 var(--disp);letter-spacing:-.01em;text-transform:uppercase}
 .brand b{color:var(--hot)}
 .tag{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;white-space:nowrap;color:var(--muted)}
@@ -53,7 +56,7 @@ button:active{transform:translateY(1px)}
 .ink{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 input[type=number],input[type=text],input[type=date],input[type=url],textarea{font:inherit;font-size:16px;width:100%;padding:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--surf);color:var(--ink)}
 .card{background:var(--surf);border:1.5px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.hero{background:var(--hot);color:var(--hot-ink);border:0;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.hero{background:linear-gradient(135deg,var(--hero-start),var(--hero-end));color:#fff;border:1px solid var(--hero-line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .hero .big{font:800 clamp(64px,20vw,96px)/.85 var(--disp);letter-spacing:-.03em}
 .hero .row{align-items:flex-end}
 .grid12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px}
@@ -111,7 +114,7 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .toggle input{width:48px;height:28px;accent-color:var(--hot)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:2px solid var(--ink);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs .wrap{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding-block:6px}
 nav.tabs button{border:0;background:none;flex-direction:column;gap:2px;font-size:12px;min-height:50px;color:var(--muted)}
 nav.tabs button[aria-current=page]{color:var(--hot)}
@@ -127,6 +130,7 @@ nav.tabs svg{width:24px;height:24px}
 </style>
 </head>
 <body>
+<header>
 <div class="wrap"><span class="brand">Level <b>Up</b></span><span class="tag" id="tag"></span><button class="chipbtn" id="who-btn" hidden></button></div></header>
 <main><div class="wrap" id="view"><p>Loading your workouts…</p></div></main>
 <nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
