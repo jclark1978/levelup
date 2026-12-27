@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Logan &amp; Layton's Level Up</title>
+<title>fat 2 fit</title>
 <meta name="description" content="Two-day-a-week machine workout plan with weekly weight picks and a streak tracker.">
 <meta name="theme-color" content="#005b60" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#124248" media="(prefers-color-scheme: dark)">
@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Level Up">
+<meta name="apple-mobile-web-app-title" content="fat 2 fit">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
@@ -123,7 +123,10 @@ nav.tabs button[aria-current=page]{color:var(--done-ink);background:var(--done)}
 nav.tabs svg{width:24px;height:24px}
 .status{font-size:13px;color:var(--muted);min-height:18px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.gate{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.gate{position:relative;isolation:isolate;min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.gate::before,.gate::after{content:"";position:absolute;z-index:-1;pointer-events:none;width:min(55%,220px);height:clamp(46px,11vh,100px);background:var(--swirls) center / contain no-repeat;filter:drop-shadow(0 1px 1px var(--hero-line))}
+.gate::before{top:0;right:0}
+.gate::after{bottom:0;left:0;transform:rotate(180deg)}
 .gate .who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .gate .who button{min-height:120px;font:800 32px/1 var(--disp);text-transform:uppercase;border-width:2px}
 .gate .who button:first-child{background:var(--hot);border-color:var(--hot);color:var(--hot-ink)}
@@ -133,7 +136,7 @@ nav.tabs svg{width:24px;height:24px}
 </head>
 <body>
 <header>
-<div class="wrap"><span class="brand">Level <b>Up</b></span><span class="tag" id="tag"></span><button class="chipbtn" id="who-btn" hidden></button></div></header>
+<div class="wrap"><span class="brand">fat <b>2</b> fit</span><span class="tag" id="tag"></span><button class="chipbtn" id="who-btn" hidden></button></div></header>
 <main><div class="wrap" id="view"><p>Loading your workouts…</p></div></main>
 <nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
 
@@ -452,7 +455,7 @@ function importData(e){const f=e.target.files&&e.target.files[0];if(!f)return;co
   if(d.lifter&&d.lifter!==who()){S.note="That backup belongs to "+String(d.lifter).slice(0,20)+". Switch lifter first.";render();return;}
   Object.values(d.workouts).forEach(w=>{if(w&&w.date){S.workouts[w.date]=w;save("workouts",w.date,w,0);}});
   if(d.settings){S.settings={...S.settings,...d.settings,updatedAt:Date.now()};save("settings","main",S.settings,0);}
-  S.note="Backup restored.";render();}catch(err){S.note="That file isn't a Level Up backup.";render();}};
+  S.note="Backup restored.";render();}catch(err){S.note="That file isn't a fat 2 fit backup.";render();}};
  r.readAsText(f);}
 function settings(){
  const sd=h("input",{type:"date",id:"set-start",value:S.settings.startDate});
@@ -533,10 +536,10 @@ function gate(){shell(false);const v=document.getElementById("view");v.replaceCh
  const msg=h("p",{class:"small",style:"color:var(--hot);min-height:20px","aria-live":"polite"});
  v.append(h("form",{class:"gate",onsubmit:async e=>{e.preventDefault();
    if(await sha(pw.value.trim())===PASS_HASH){gSet("unlocked",PASS_HASH);gSet("syncKey",await sha("levelup-sync:"+pw.value.trim()));start();}else{msg.textContent="Wrong password.";pw.select();}}},
-  h("h1",{},"Logan & Layton's Level Up"),h("label",{for:"pw"},"Enter the password"),pw,h("button",{class:"go",type:"submit"},"Let's go"),msg));
+  h("h1",{},"fat 2 fit"),h("label",{for:"pw"},"Enter the password"),pw,h("button",{class:"go",type:"submit"},"Let's go"),msg));
  pw.focus();}
 function picker(){shell(false);const v=document.getElementById("view");v.replaceChildren();
- v.append(h("div",{class:"gate"},h("p",{class:"muted",style:"font-weight:600"},"Logan & Layton's Level Up"),h("h1",{},"Who's lifting?"),
+ v.append(h("div",{class:"gate"},h("p",{class:"muted",style:"font-weight:600"},"fat 2 fit"),h("h1",{},"Who's lifting?"),
   h("div",{class:"who"},LIFTERS.map(n=>h("button",{onclick:()=>{gSet("who",n);load(n);}},n))),
   h("p",{class:"small muted"},"Each of you has your own weights and streak. This phone remembers who you are.")));}
 function switchLifter(){flushAll();gSet("who",null);S.profile=null;picker();scrollTo(0,0);}

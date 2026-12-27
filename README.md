@@ -1,4 +1,4 @@
-# Logan & Layton's Level Up
+# fat 2 fit
 
 A phone workout app for Edge Fitness. Logan has three short full-body machine workouts and an optional easy-cardio day. Layton keeps his two-day machine plan and original bonus. Each lifter has their own weekly weight picks, log, and streak.
 
