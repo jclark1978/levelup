@@ -9,13 +9,30 @@ class Element {
   append(...nodes) { this.children.push(...nodes); }
   get textContent() { return this.text + this.children.map(n => n.textContent).join(' '); }
   addEventListener(type, cb) { this.events[type] = cb; }
-  setAttribute() {}
+  setAttribute(key, value) { (this.attrs ||= {})[key] = String(value); }
 }
 function state(profile, expression, script = src) {
   const document = {addEventListener() {}, createElement: tag => new Element(tag), createTextNode: text => new Element('#text', text)};
   return vm.runInNewContext(`${script}\nS.profile=${JSON.stringify(profile)}; S.settings.startDate=TODAY; JSON.stringify(${expression});`, {document, Node: Element, window: {addEventListener() {}}});
 }
 const run = (profile, expr) => JSON.parse(state(profile, expr));
+test('every stretch has its own direct, named video link', () => {
+  const rows = run('Logan', `(()=>{
+    const view=document.createElement('main'); vDailyStretches(view);
+    return view.children[0].children.find(n=>n.tag==='ol').children.map(li=>{
+      const title=li.children.find(n=>n.tag==='h3').textContent;
+      const link=li.children.find(n=>n.tag==='a');
+      return {title,href:link?.attrs?.href,label:link?.attrs?.['aria-label'],target:link?.attrs?.target};
+    });
+  })()`);
+  assert.equal(rows.length,5);
+  assert.equal(new Set(rows.map(r=>r.href)).size,5);
+  for(const row of rows){
+    assert.match(row.href,/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+    assert.equal(row.label,'Watch video: '+row.title);
+    assert.equal(row.target,'_blank');
+  }
+});
 test('Logan can build a short full-body Day C and Layton keeps his choices', () => {
   assert.deepEqual(run('Logan', 'sessionTypes()'), ['A','B','C','X']);
   assert.deepEqual(run('Layton', 'sessionTypes()'), ['A','B','X']);
