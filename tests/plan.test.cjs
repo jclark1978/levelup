@@ -33,6 +33,23 @@ test('every stretch has its own direct, named video link', () => {
     assert.equal(row.target,'_blank');
   }
 });
+test('each stretch shows its hold time and whether to switch sides', () => {
+  const timings = run('Logan', `(()=>{
+    const view=document.createElement('main'); vDailyStretches(view);
+    return Object.fromEntries(view.children[0].children.find(n=>n.tag==='ol').children.map(li=>[
+      li.children.find(n=>n.tag==='h3').textContent,
+      li.children.find(n=>n.textContent.includes('20–30 seconds'))?.textContent ?? null
+    ]));
+  })()`);
+  assert.deepEqual(timings, {
+    'Standing quad stretch':'20–30 seconds per side',
+    'Seated hamstring stretch':'20–30 seconds per side',
+    'Wall calf stretch':'20–30 seconds per side',
+    'Hip flexor stretch':'20–30 seconds per side',
+    'Doorway chest stretch':'20–30 seconds total, both sides together'
+  });
+});
+
 test('Logan can build a short full-body Day C and Layton keeps his choices', () => {
   assert.deepEqual(run('Logan', 'sessionTypes()'), ['A','B','C','X']);
   assert.deepEqual(run('Layton', 'sessionTypes()'), ['A','B','X']);

@@ -373,12 +373,12 @@ function vDailyStretches(v){
   ["Seated hamstring stretch","Back of your thigh","Sit with one leg out straight and the other bent comfortably. Keep your back long and tip forward from your hips.","pP2CojTFq3k"],
   ["Wall calf stretch","Back of your lower leg","Face a wall with both hands on it. Step one foot back. Bend the front knee while keeping the back knee straight and the back heel down.","dva22YvxS4Q"],
   ["Hip flexor stretch","Front of your hip","Kneel on one knee with the other foot flat in front. Tuck your pelvis slightly and shift forward until you feel the front of the kneeling-side hip. Use a towel under your knee.","mzPvzMivukw"],
-  ["Doorway chest stretch","Chest","Rest both forearms on a doorway, elbows at or just below shoulder height. Step forward a little with your shoulders relaxed. This stretches both sides together.","b4w-9TNzn2c"]
+  ["Doorway chest stretch","Chest","Rest both forearms on a doorway, elbows at or just below shoulder height. Step forward a little with your shoulders relaxed.","b4w-9TNzn2c","total, both sides together"]
  ];
  v.append(h("section",{class:"card",id:"daily-stretches","aria-labelledby":"daily-stretches-title"},
   h("h2",{id:"daily-stretches-title"},"Daily Stretches"),
-  h("p",{class:"muted"},"One round at home. Start after a short walk or when you're already warm. Hold each stretch for 20–30 seconds per side. Breathe normally, don't bounce, and ease off if anything hurts."),
-  h("ol",{class:"stretch-list"},moves.map(([name,area,cue,video])=>h("li",{},h("h3",{},name),h("p",{class:"small muted"},area),h("p",{},cue),
+  h("p",{class:"muted"},"One round at home. Start after a short walk or when you're already warm. Breathe normally, don't bounce, and ease off if anything hurts."),
+  h("ol",{class:"stretch-list"},moves.map(([name,area,cue,video,sides="per side"])=>h("li",{},h("h3",{},name),h("p",{},h("strong",{},"20–30 seconds "+sides)),h("p",{class:"small muted"},area),h("p",{},cue),
    h("a",{class:"btn",href:"https://www.youtube.com/watch?v="+video,target:"_blank",rel:"noopener noreferrer","aria-label":"Watch video: "+name},"Watch video"))))));
 }
 
