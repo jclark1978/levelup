@@ -53,3 +53,29 @@ test('saved Day C remains readable when new three-day plans are disabled', () =>
   const result = state('Logan', '[sessionTypes(),workoutSession({type:"C",plan:"logan-three-day"}).name]', src.replace('LOGAN_THREE_DAY=true','LOGAN_THREE_DAY=false'));
   assert.deepEqual(JSON.parse(result), [['A','B','X'],'Day C']);
 });
+
+test('Daily Stretches sits after Bonus and opens without starting or changing a workout', () => {
+  for (const profile of ['Logan','Layton']) {
+    const result = run(profile, `(()=>{
+      S.date=TODAY;
+      S.workouts[TODAY]=build(TODAY,'A');
+      const snapshot=JSON.stringify(S.workouts);
+      let view;
+      render=()=>{view=document.createElement('main');vToday(view);};
+      const controls=()=>view.children.find(n=>n.tag==='div'&&n.children.some(c=>c.tag==='button'&&c.textContent.startsWith('Bonus'))).children;
+      render(); const options=controls();
+      const stretch=options.at(-1); const label=stretch.textContent;
+      if(!label.startsWith('Daily Stretches')) return {label};
+      stretch.events.click(); const text=view.textContent;
+      const unchanged=JSON.stringify(S.workouts)===snapshot;
+      controls()[0].events.click();
+      return {label,previous:options.at(-2).textContent,text,unchanged,returned:!view.textContent.includes('Doorway chest stretch')};
+    })()`);
+    assert.match(result.label,/^Daily Stretches/);
+    assert.match(result.previous,/^Bonus/);
+    assert.match(result.text,/Standing quad stretch.*Seated hamstring stretch.*Wall calf stretch.*Hip flexor stretch.*Doorway chest stretch/);
+    assert.match(result.text,/20–30 seconds/);
+    assert.equal(result.unchanged,true);
+    assert.equal(result.returned,true);
+  }
+});
