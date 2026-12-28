@@ -1,5 +1,5 @@
 // fat 2 fit service worker: network first so updates show up, cached copy when the gym has no signal.
-const CACHE = "levelup-v7";
+const CACHE = "levelup-v8";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
