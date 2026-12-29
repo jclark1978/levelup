@@ -43,5 +43,7 @@ Week numbers count from each lifter's start date. Machine keys: legpress, chest,
 ## Coach chat (hidden)
 Off by default. Plan > Settings has the switch plus fields for a Hermes agent API address, agent name and key. The Hermes profile needs `API_SERVER_ENABLED=true`, `API_SERVER_KEY`, and `API_SERVER_CORS_ORIGINS=https://gym.loganclark.vip`.
 
+**New chat** clears the current conversation without touching workouts or settings. Coach sends the new question, up to three previous exchanges, and the recent workout summary. Replies are capped at 300 tokens.
+
 ## Adding a lifter
 Add the name to `LIFTERS` in `index.html`.

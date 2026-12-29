@@ -522,7 +522,11 @@ function coachEndpoint(u){u=String(u||"").trim().replace(/\/+$/,"");if(!u)return
  if(/\/chat\/completions$/.test(u))return u;if(/\/v1$/.test(u))return u+"/chat/completions";return u+"/v1/chat/completions";}
 const COACH_RULES="You are the workout coach inside a teen's gym app. The user is a teenage beginner who trains on machines at Edge Fitness, two full-body days a week plus an optional cardio bonus day. Only help with exercise form, machine setup, which machine to use, sets and reps, warm-ups, stretching, soreness and recovery, and staying motivated. Do not give diet, calorie, weight-loss, body-weight or supplement advice; if asked, say that's a conversation for his parents or doctor. If he mentions sharp pain, a pinch, dizziness or an injury, tell him to stop that exercise and tell his dad or an Edge staff member. Keep answers short, plain and encouraging, like a good coach talking between sets. Never ask for personal information.";
 function vCoach(v){
- v.append(h("h1",{},"Coach"));
+ v.append(h("div",{class:"row",style:"justify-content:space-between"},h("h1",{},"Coach"),
+  h("button",{type:"button",disabled:!S.chat.length||S.coachBusy||null,onclick:()=>{
+   if(!S.chat.length||S.coachBusy||!confirm("Start a new chat? This clears the current conversation, not your workouts."))return;
+   S.chat=[];S.coachErr="";render();document.getElementById("coach-in")?.focus();
+  }},"New chat")));
  const url=coachEndpoint(S.settings.coachUrl),key=coachKey();
  if(!url||!key)v.append(h("div",{class:"banner hot"},"Coach chat isn't connected yet. Once it's set up you can ask about form, which machine to use, or what to do if something feels off."));
  const box=h("div",{class:"msgs"},S.chat.length?S.chat.map(m=>h("div",{class:"msg"+(m.role==="user"?" me":"")},m.content)):h("p",{class:"muted"},"Try: \"The leg press hurts my knees, what should I change?\""));
@@ -537,7 +541,8 @@ function vCoach(v){
    const sys=COACH_RULES+"\nName: "+who()+". Plan week "+weekOf(TODAY)+", phase "+ph.name+" ("+ph.sets+" x "+ph.reps+").\nRecent workouts (weight lb x reps):\n"+(recent||"none yet");
    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),60000);
    const res=await fetch(url,{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
-    body:JSON.stringify({model:S.settings.coachModel||"hermes-agent",stream:false,messages:[{role:"system",content:sys},...S.chat.slice(-12)]})});
+    body:JSON.stringify({model:S.settings.coachModel||"hermes-agent",stream:false,max_tokens:300,
+     messages:[{role:"system",content:sys},...S.chat.slice(-7)]})});
    clearTimeout(t);
    if(res.status===401||res.status===403)throw new Error("The coach key was rejected. Check it in Plan > Settings.");
    if(!res.ok)throw new Error("The coach server answered with an error ("+res.status+").");
