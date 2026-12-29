@@ -125,12 +125,12 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
 /* Coach avatar and chat bubble. --edge lines it up with the page column, --tabs is the tab bar, --kb the phone keyboard. */
 #coach-dock{--edge:max(10px,calc(50vw - 310px));--tabs:calc(73px + env(safe-area-inset-bottom,0px));--kb:0px;--low:max(calc(var(--tabs) + 77px),calc(var(--kb) + 10px))}
-.coach-face{position:fixed;left:var(--edge);bottom:var(--tabs);transition:bottom .22s ease;z-index:9;width:66px;height:61px;min-height:0;padding:0;border:0;border-radius:12px;background:none}
+.coach-face{position:fixed;right:var(--edge);bottom:var(--tabs);transition:bottom .22s ease;z-index:9;width:66px;height:61px;min-height:0;padding:0;border:0;border-radius:12px;background:none}
 .coach-face img{display:block;width:66px;height:61px;filter:drop-shadow(0 0 1px light-dark(transparent,#cea2ff))}
 .coach-scrim{position:fixed;inset:0;z-index:7;width:100%;border:0;border-radius:0;padding:0;background:rgba(38,25,58,.28);cursor:default}
 .coach-scrim:active{transform:none}
-.coach-pop{position:fixed;left:var(--edge);bottom:var(--low);z-index:8;width:min(400px,calc(100vw - 20px));height:min(460px,calc(100dvh - var(--low) - env(safe-area-inset-top,0px) - 10px));display:flex;flex-direction:column;background:var(--surf);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(38,25,58,.35)}
-.coach-pop::after{content:"";position:absolute;left:24px;bottom:-9px;width:16px;height:16px;background:var(--surf);border:solid var(--line);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.coach-pop{position:fixed;right:var(--edge);bottom:var(--low);z-index:8;width:min(400px,calc(100vw - 20px));height:min(460px,calc(100dvh - var(--low) - env(safe-area-inset-top,0px) - 10px));display:flex;flex-direction:column;background:var(--surf);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(38,25,58,.35)}
+.coach-pop::after{content:"";position:absolute;right:24px;bottom:-9px;width:16px;height:16px;background:var(--surf);border:solid var(--line);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .coach-bar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1.5px solid var(--line)}
 .coach-bar h2{flex:1}
 .coach-x{width:44px;padding:0;border:0;background:var(--sunk)}
