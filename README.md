@@ -1,10 +1,10 @@
 # fat 2 fit
 
-A phone workout app for Edge Fitness. Logan has three short full-body machine workouts and an optional easy-cardio day. Layton keeps his two-day machine plan and original bonus. Each lifter has their own weekly weight picks, log, and streak.
+A phone workout app for Edge Fitness. Logan and Layton share one plan: three short full-body machine workouts and an optional easy-cardio day. Each lifter has their own weekly weight picks, log, and streak.
 
 Live site: https://gym.loganclark.vip/
 
-Run the plan tests with `node --test`. If the three-day plan needs to be turned off, set `LOGAN_THREE_DAY` to `false` in `index.html` rather than deploying a version that cannot read already-saved Day C workouts.
+Run the plan tests with `node --test`. If the three-day plan needs to be turned off, set `THREE_DAY` to `false` in `index.html` rather than deploying a version that cannot read already-saved Day C workouts.
 
 ## Install on a phone
 - **iPhone (Safari):** open the site, tap Share, then **Add to Home Screen**. Open it from the home screen icon from then on. Safari can clear data for sites you only visit in the browser, so the home screen app is the safe way to keep the log.
@@ -43,9 +43,11 @@ Week numbers count from each lifter's start date. Machine keys: legpress, chest,
 ## Coach chat (hidden)
 Off by default. Plan > Settings has the switch plus fields for the server address (blank uses OpenRouter), model and key. The key stays on that phone, so use a separate OpenRouter key with a low credit limit. Pick a model that supports tools if you want the lookups below.
 
-The system prompt holds only coaching and safety rules. With every message the app adds live data built from the same plan and log the screens use: today's sets, reps, weights and ratings, the lifter's plan, this week's weight picks and recent workouts. The model can also ask for two read-only lookups, which run on the phone: form cues for a machine, and that lifter's history on a machine. The coach can't change anything.
+The system prompt holds only coaching and safety rules. Coach can talk about everyday food and well-studied supplements, following American Academy of Pediatrics guidance for teens; it won't recommend stimulants, hormones or creatine, or give doses, calorie targets or weight-loss plans. With every message the app adds live data built from the same plan and log the screens use: today's sets, reps, weights and ratings, the lifter's plan, this week's weight picks and recent workouts. The model can also ask for two read-only lookups, which run on the phone: form cues for a machine, and that lifter's history on a machine. The coach can't change anything.
 
 OpenRouter requests ask for providers that don't collect prompts (`data_collection: "deny"`). The lifter's name isn't sent.
+
+Once the switch is on and the key and model are filled in, a coach avatar (`icons/coach-avatar.png`) sits above the tab bar on every page but Coach. It opens the latest chat in a bubble; the X, a tap outside or Escape closes it. Each lifter can turn the avatar off on the Coach page; it's on by default.
 
 **New chat** starts fresh and keeps the old conversation under **Past chats**, where it can be reopened, continued or deleted. The last 30 chats are saved per lifter on that phone only; they aren't synced or in the backup file. Coach sends the new question, up to three previous exchanges, and the live data. Replies are capped at 300 tokens.
 
