@@ -224,3 +224,17 @@ test('A failed coach request explains itself and keeps the chat clean; Hermes ge
   assert.equal(hermes.sent[0].tools, undefined);
   assert.equal(hermes.sent[0].provider, undefined);
 });
+
+test('The coach avatar shows only when the coach is on and connected, and never on the Coach tab', () => {
+  const r = run('Logan', `(()=>{
+    const store={};globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}};
+    S.loaded=true;const out=[dockReady()];
+    S.settings.coach=true;out.push(dockReady());
+    lsSet('coachKey','k');out.push(dockReady());
+    S.settings.coachModel='openai/gpt-4o-mini';out.push(dockReady());
+    S.tab='coach';out.push(dockReady());
+    S.tab='plan';S.settings.coach=false;out.push(dockReady());
+    return out;
+  })()`);
+  assert.deepEqual(r, [false,false,false,true,false,false]);
+});

@@ -47,7 +47,7 @@ header .wrap::after{content:"";position:absolute;bottom:-1px;left:max(18px,env(s
 .brand{font:800 26px/1 var(--disp);letter-spacing:-.01em;text-transform:uppercase;color:#fff}
 .brand b{color:#ead7ff}
 .tag{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px;font-weight:600;white-space:nowrap;color:#fff;background:var(--teal-deep);border-radius:6px}
-main .wrap{padding-block:16px 112px;display:flex;flex-direction:column;gap:18px}
+main .wrap{padding-block:16px 156px;display:flex;flex-direction:column;gap:18px}
 h1{font:800 clamp(34px,9vw,46px)/1.02 var(--disp);letter-spacing:-.02em;margin:0;text-transform:uppercase}
 h2{font:800 24px/1.05 var(--disp);text-transform:uppercase;margin:0}
 h3{font-size:17px;margin:0;font-weight:700}
@@ -123,6 +123,19 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .msgs{display:flex;flex-direction:column;gap:8px}
 .msg{max-width:85%;padding:10px 12px;border-radius:14px;background:var(--sunk);white-space:pre-wrap}
 .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+/* Coach avatar and chat bubble. --edge lines it up with the page column, --tabs is the tab bar, --kb the phone keyboard. */
+#coach-dock{--edge:max(10px,calc(50vw - 310px));--tabs:calc(73px + env(safe-area-inset-bottom,0px));--kb:0px;--low:max(calc(var(--tabs) + 77px),calc(var(--kb) + 10px))}
+.coach-face{position:fixed;right:var(--edge);bottom:var(--tabs);z-index:9;width:66px;height:61px;min-height:0;padding:0;border:0;border-radius:12px;background:none}
+.coach-face img{display:block;width:66px;height:61px;filter:drop-shadow(0 0 1px light-dark(transparent,#cea2ff))}
+.coach-scrim{position:fixed;inset:0;z-index:7;width:100%;border:0;border-radius:0;padding:0;background:rgba(38,25,58,.28);cursor:default}
+.coach-scrim:active{transform:none}
+.coach-pop{position:fixed;right:var(--edge);bottom:var(--low);z-index:8;width:min(400px,calc(100vw - 20px));height:min(460px,calc(100dvh - var(--low) - env(safe-area-inset-top,0px) - 10px));display:flex;flex-direction:column;background:var(--surf);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(38,25,58,.35)}
+.coach-pop::after{content:"";position:absolute;right:24px;bottom:-9px;width:16px;height:16px;background:var(--surf);border:solid var(--line);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.coach-bar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1.5px solid var(--line)}
+.coach-bar h2{flex:1}
+.coach-x{width:44px;padding:0;border:0;background:var(--sunk)}
+.coach-log{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:8px}
+.coach-pop form{position:relative;z-index:1;padding:10px;border-top:1.5px solid var(--line);flex-wrap:nowrap}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .toggle input{width:48px;height:28px;accent-color:var(--hot)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--done-soft);border-top:1px solid var(--done);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -145,6 +158,7 @@ nav.tabs svg{width:24px;height:24px}
 <div class="wrap"><span class="brand">fat <b>2</b> fit</span><span class="tag" id="tag"></span><button class="chipbtn" id="who-btn" hidden></button></div></header>
 <main><div class="wrap" id="view"><p>Loading your workouts…</p></div></main>
 <nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
+<div id="coach-dock"></div>
 
 <script>
 {
@@ -341,7 +355,7 @@ function touch(w){w.updatedAt=Date.now();S.workouts[w.date]=w;save("workouts",w.
 /* ---------- Views ---------- */
 const TABS=[["today","Workout",'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>'],["plan","Plan",'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],["progress","Progress",'<path d="M4 19h16M6 15l4-4 3 3 5-6"/>'],["coach","Coach",'<path d="M4 5h16v11H9l-5 4z"/>']];
 function renderTabs(){const t=document.getElementById("tabs");t.replaceChildren();
- TABS.filter(x=>x[0]!=="coach"||S.settings.coach).forEach(([id,label,svg])=>{const b=h("button",{"aria-current":S.tab===id?"page":"false",onclick:()=>{S.tab=id;S.date=TODAY;render();scrollTo(0,0);}});
+ TABS.filter(x=>x[0]!=="coach"||S.settings.coach).forEach(([id,label,svg])=>{const b=h("button",{"aria-current":S.tab===id?"page":"false",onclick:()=>{S.tab=id;S.date=TODAY;S.coachOpen=false;render();scrollTo(0,0);}});
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+svg+"</svg>";b.append(label);t.append(b);});}
 function render(){
  if(S.tab==="coach"&&!S.settings.coach)S.tab="today";
@@ -352,6 +366,7 @@ function render(){
  if(!S.loaded){v.append(h("p",{},"Loading your workouts…"));return;}
  ({today:vToday,plan:vPlan,progress:vProgress,coach:vCoach})[S.tab](v);
  statusEl=h("div",{class:"status","aria-live":"polite"});v.append(statusEl);
+ renderDock();
 }
 function streakCard(){
  const m=weekCounts(),now=weekOf(TODAY),st=streak(),c=m[now]||{main:0,bonus:0};
@@ -593,7 +608,7 @@ async function askCoach(url,key,chat){
 const MAX_CHATS=30;
 const chatsOf=prof=>{const c=gGet(pKey(prof,"chats"));return Array.isArray(c)?c:[];};
 const saveChat=(prof,id,messages)=>gSet(pKey(prof,"chats"),[{id,at:Date.now(),messages:messages.slice(-100)},...chatsOf(prof).filter(c=>c.id!==id)].slice(0,MAX_CHATS));
-function openChat(c){S.chat=c?c.messages:[];S.chatId=c?c.id:null;S.coachErr="";}
+function openChat(c){S.chat=c?c.messages:[];S.chatId=c?c.id:null;S.coachErr="";S.coachDraft="";}
 function pastChats(){
  const list=chatsOf(S.profile).filter(c=>c.id!==S.chatId);if(!list.length)return null;
  return h("section",{class:"card",id:"past-chats"},h("h2",{},"Past chats"),h("p",{class:"small muted"},"Your last "+MAX_CHATS+" chats, saved on this phone only."),
@@ -601,33 +616,61 @@ function pastChats(){
    h("button",{type:"button",style:"flex:1;min-width:0;justify-content:flex-start;text-align:left",disabled:S.coachBusy||null,onclick:()=>{if(S.coachBusy)return;openChat(c);render();scrollTo(0,0);}},
     h("span",{style:"flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},title),h("small",{class:"muted",style:"flex:none"},fmt(ymd(new Date(c.at))))),
    h("button",{type:"button","aria-label":"Delete chat: "+title,disabled:S.coachBusy||null,onclick:()=>{if(S.coachBusy||!confirm("Delete this chat?"))return;gSet(pKey(S.profile,"chats"),chatsOf(S.profile).filter(x=>x.id!==c.id));render();}},"✕"));}));}
-function vCoach(v){
- v.append(h("div",{class:"row",style:"justify-content:space-between"},h("h1",{},"Coach"),
-  h("button",{type:"button",disabled:!S.chat.length||S.coachBusy||null,onclick:()=>{
-   if(!S.chat.length||S.coachBusy)return;
-   openChat(null);render();document.getElementById("coach-in")?.focus();
-  }},"New chat")));
+function coachConn(){
  const url=coachEndpoint(S.settings.coachUrl||OPENROUTER),key=coachKey();
- const ok=!!(key&&(S.settings.coachModel||!url.startsWith(OPENROUTER)));
- if(!ok)v.append(h("div",{class:"banner hot"},"Coach chat isn't connected yet. Add a key and model in Plan > Settings. Then you can ask about form, which machine to use, or what to do if something feels off."));
- const box=h("div",{class:"msgs"},S.chat.length?S.chat.map(m=>h("div",{class:"msg"+(m.role==="user"?" me":"")},m.content)):h("p",{class:"muted"},"Try: \"The leg press hurts my knees, what should I change?\""));
- v.append(box);
- const inp=h("input",{type:"text",id:"coach-in",placeholder:ok?"Ask your coach":"Not connected yet",disabled:!ok||null});
- const send=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||!ok||S.coachBusy)return;inp.value="";
-  const chat=S.chat,prof=S.profile,id=S.chatId||(S.chatId=Date.now());chat.push({role:"user",content:q});S.coachBusy=true;render();let failed=false;
-  try{chat.push({role:"assistant",content:await askCoach(url,key,chat.slice(-7))});if(!saveChat(prof,id,chat))S.coachErr="This phone is out of space, so this chat wasn't saved.";}
-  catch(err){failed=true;chat.pop();S.coachErr=err&&err.coach?err.message:"Couldn't reach the coach right now. Try again in a bit.";}
-  S.coachBusy=false;render();
-  if(failed){const ni=document.getElementById("coach-in");if(ni)ni.value=q;}};
- if(S.coachBusy)v.append(h("p",{class:"muted small"},"Coach is thinking…"));
- if(S.coachErr){v.append(h("div",{class:"banner"},S.coachErr));S.coachErr="";}
- v.append(h("form",{class:"row",onsubmit:send},h("div",{style:"flex:1"},inp),h("button",{class:"go",type:"submit",disabled:!ok||S.coachBusy||null},"Send")));
+ return{url,key,ok:!!(key&&(S.settings.coachModel||!url.startsWith(OPENROUTER)))};}
+const refreshCoach=()=>S.tab==="coach"?render():renderDock();
+async function sendCoach(q){
+ const {url,key,ok}=coachConn();q=q.trim();if(!q||!ok||S.coachBusy)return;
+ const chat=S.chat,prof=S.profile,id=S.chatId||(S.chatId=Date.now());let err="",draft="";
+ chat.push({role:"user",content:q});S.coachDraft="";S.coachErr="";S.coachBusy=true;refreshCoach();
+ try{chat.push({role:"assistant",content:await askCoach(url,key,chat.slice(-7))});if(!saveChat(prof,id,chat))err="This phone is out of space, so this chat wasn't saved.";}
+ catch(e){chat.pop();draft=q;err=e&&e.coach?e.message:"Couldn't reach the coach right now. Try again in a bit.";}
+ S.coachBusy=false;if(!S.profile)return;
+ if(S.profile===prof){S.coachErr=err;S.coachDraft=S.coachDraft||draft;}
+ refreshCoach();}
+const newChatBtn=()=>h("button",{type:"button",disabled:!S.chat.length||S.coachBusy||null,onclick:()=>{
+ if(!S.chat.length||S.coachBusy)return;
+ openChat(null);refreshCoach();document.getElementById("coach-in")?.focus();}},"New chat");
+// The conversation and the message box, shared by the Coach tab and the chat bubble.
+function coachLog(){
+ return[...(S.chat.length?S.chat.map(m=>h("div",{class:"msg"+(m.role==="user"?" me":"")},m.content)):[h("p",{class:"muted"},"Try: \"The leg press hurts my knees, what should I change?\"")]),
+  S.coachBusy?h("p",{class:"muted small",role:"status"},"Coach is thinking…"):null,
+  S.coachErr?h("div",{class:"banner",role:"alert"},S.coachErr):null].filter(Boolean);}
+function coachForm(){
+ const {ok}=coachConn();
+ const inp=h("input",{type:"text",id:"coach-in",autocomplete:"off","aria-label":"Ask your coach",value:S.coachDraft||"",placeholder:ok?"Ask your coach":"Not connected yet",disabled:!ok||null,oninput:e=>{S.coachDraft=e.target.value;}});
+ return h("form",{class:"row",onsubmit:e=>{e.preventDefault();return sendCoach(inp.value);}},h("div",{style:"flex:1"},inp),h("button",{class:"go",type:"submit",disabled:!ok||S.coachBusy||null},"Send"));}
+function vCoach(v){
+ v.append(h("div",{class:"row",style:"justify-content:space-between"},h("h1",{},"Coach"),newChatBtn()));
+ if(!coachConn().ok)v.append(h("div",{class:"banner hot"},"Coach chat isn't connected yet. Add a key and model in Plan > Settings. Then you can ask about form, which machine to use, or what to do if something feels off."));
+ v.append(h("div",{class:"msgs"},coachLog()),coachForm());
  const past=pastChats();if(past)v.append(past);
 }
+/* Avatar on every page but the Coach tab, only once the coach is on and connected. It opens the current chat in a bubble. */
+const dockReady=()=>!!(S.profile&&S.loaded&&S.settings.coach&&S.tab!=="coach"&&coachConn().ok);
+function setCoachOpen(on){S.coachOpen=on;if(!on)S.coachErr="";renderDock();document.getElementById(on?"coach-x":"coach-face")?.focus({preventScroll:true});}
+function renderDock(){
+ const dock=document.getElementById("coach-dock");if(!dock)return;
+ if(!dockReady()){S.coachOpen=false;dock.replaceChildren();return;}
+ const typing=document.activeElement?.id==="coach-in",close=()=>setCoachOpen(false),kids=[];let log;
+ if(S.coachOpen){
+  log=h("div",{class:"coach-log"},coachLog());
+  kids.push(h("button",{type:"button",class:"coach-scrim",tabindex:"-1","aria-hidden":"true",onclick:close}),
+   h("section",{class:"coach-pop",role:"dialog","aria-label":"Coach chat"},
+    h("div",{class:"coach-bar"},h("h2",{},"Coach"),newChatBtn(),h("button",{type:"button",class:"coach-x",id:"coach-x","aria-label":"Close",onclick:close},"✕")),log,coachForm()));}
+ kids.push(h("button",{type:"button",class:"coach-face",id:"coach-face","aria-label":"Chat with your coach","aria-expanded":String(!!S.coachOpen),onclick:()=>setCoachOpen(!S.coachOpen)},h("img",{src:"icons/coach-avatar.png",alt:""})));
+ dock.replaceChildren(...kids);
+ if(log)log.scrollTop=log.scrollHeight;
+ if(typing)document.getElementById("coach-in")?.focus({preventScroll:true});}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.coachOpen)setCoachOpen(false);});
+// Lift the bubble above the phone keyboard.
+if(window.visualViewport){const vv=window.visualViewport,fit=()=>document.getElementById("coach-dock")?.style.setProperty("--kb",Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px");
+ vv.addEventListener("resize",fit);vv.addEventListener("scroll",fit);}
 
 /* ---------- Boot: password, lifter, then load ---------- */
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-function shell(on){document.querySelector("nav.tabs").hidden=!on;document.getElementById("who-btn").hidden=!on;if(!on)document.getElementById("tag").textContent="";}
+function shell(on){document.querySelector("nav.tabs").hidden=!on;document.getElementById("who-btn").hidden=!on;if(!on){document.getElementById("tag").textContent="";S.coachOpen=false;document.getElementById("coach-dock").replaceChildren();}}
 function gate(){shell(false);const v=document.getElementById("view");v.replaceChildren();
  const pw=h("input",{type:"password",id:"pw",autocomplete:"current-password",placeholder:"Password"});
  const msg=h("p",{class:"small",style:"color:var(--hot);min-height:20px","aria-live":"polite"});
@@ -642,7 +685,7 @@ function picker(){shell(false);const v=document.getElementById("view");v.replace
 function switchLifter(){flushAll();gSet("who",null);S.profile=null;picker();scrollTo(0,0);}
 function load(name){
  S.profile=name;S.workouts={};
- const last=chatsOf(name)[0];openChat(last&&ymd(new Date(last.at))===TODAY?last:null); // pick up today's chat after a reload
+ openChat(chatsOf(name)[0]||null); // pick up the latest chat after a reload
  S.tab="today";S.date=TODAY;S.note="";
  S.settings={startDate:thisMonday(),coach:false,coachUrl:"",updatedAt:0};
  const idx=lsGet("index")||[];idx.forEach(p=>{const [col,id]=p.split("/"),d=lsGet(p);if(!d)return;
