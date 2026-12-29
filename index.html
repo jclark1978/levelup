@@ -589,11 +589,23 @@ async function askCoach(url,key,chat){
   }
  }finally{clearTimeout(t);}
 }
+// Past chats stay on this phone, per lifter. They aren't synced: the site password is shared, so synced chats wouldn't be private.
+const MAX_CHATS=30;
+const chatsOf=prof=>{const c=gGet(pKey(prof,"chats"));return Array.isArray(c)?c:[];};
+const saveChat=(prof,id,messages)=>gSet(pKey(prof,"chats"),[{id,at:Date.now(),messages:messages.slice(-100)},...chatsOf(prof).filter(c=>c.id!==id)].slice(0,MAX_CHATS));
+function openChat(c){S.chat=c?c.messages:[];S.chatId=c?c.id:null;S.coachErr="";}
+function pastChats(){
+ const list=chatsOf(S.profile).filter(c=>c.id!==S.chatId);if(!list.length)return null;
+ return h("section",{class:"card",id:"past-chats"},h("h2",{},"Past chats"),h("p",{class:"small muted"},"Your last "+MAX_CHATS+" chats, saved on this phone only."),
+  list.map(c=>{const title=String(c.messages[0]?.content||"Chat");return h("div",{class:"row"},
+   h("button",{type:"button",style:"flex:1;min-width:0;justify-content:flex-start;text-align:left",disabled:S.coachBusy||null,onclick:()=>{if(S.coachBusy)return;openChat(c);render();scrollTo(0,0);}},
+    h("span",{style:"flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},title),h("small",{class:"muted",style:"flex:none"},fmt(ymd(new Date(c.at))))),
+   h("button",{type:"button","aria-label":"Delete chat: "+title,disabled:S.coachBusy||null,onclick:()=>{if(S.coachBusy||!confirm("Delete this chat?"))return;gSet(pKey(S.profile,"chats"),chatsOf(S.profile).filter(x=>x.id!==c.id));render();}},"✕"));}));}
 function vCoach(v){
  v.append(h("div",{class:"row",style:"justify-content:space-between"},h("h1",{},"Coach"),
   h("button",{type:"button",disabled:!S.chat.length||S.coachBusy||null,onclick:()=>{
-   if(!S.chat.length||S.coachBusy||!confirm("Start a new chat? This clears the current conversation, not your workouts."))return;
-   S.chat=[];S.coachErr="";render();document.getElementById("coach-in")?.focus();
+   if(!S.chat.length||S.coachBusy)return;
+   openChat(null);render();document.getElementById("coach-in")?.focus();
   }},"New chat")));
  const url=coachEndpoint(S.settings.coachUrl||OPENROUTER),key=coachKey();
  const ok=!!(key&&(S.settings.coachModel||!url.startsWith(OPENROUTER)));
@@ -602,14 +614,15 @@ function vCoach(v){
  v.append(box);
  const inp=h("input",{type:"text",id:"coach-in",placeholder:ok?"Ask your coach":"Not connected yet",disabled:!ok||null});
  const send=async e=>{e.preventDefault();const q=inp.value.trim();if(!q||!ok||S.coachBusy)return;inp.value="";
-  const chat=S.chat;chat.push({role:"user",content:q});S.coachBusy=true;render();let failed=false;
-  try{chat.push({role:"assistant",content:await askCoach(url,key,chat.slice(-7))});}
+  const chat=S.chat,prof=S.profile,id=S.chatId||(S.chatId=Date.now());chat.push({role:"user",content:q});S.coachBusy=true;render();let failed=false;
+  try{chat.push({role:"assistant",content:await askCoach(url,key,chat.slice(-7))});if(!saveChat(prof,id,chat))S.coachErr="This phone is out of space, so this chat wasn't saved.";}
   catch(err){failed=true;chat.pop();S.coachErr=err&&err.coach?err.message:"Couldn't reach the coach right now. Try again in a bit.";}
   S.coachBusy=false;render();
   if(failed){const ni=document.getElementById("coach-in");if(ni)ni.value=q;}};
  if(S.coachBusy)v.append(h("p",{class:"muted small"},"Coach is thinking…"));
  if(S.coachErr){v.append(h("div",{class:"banner"},S.coachErr));S.coachErr="";}
  v.append(h("form",{class:"row",onsubmit:send},h("div",{style:"flex:1"},inp),h("button",{class:"go",type:"submit",disabled:!ok||S.coachBusy||null},"Send")));
+ const past=pastChats();if(past)v.append(past);
 }
 
 /* ---------- Boot: password, lifter, then load ---------- */
@@ -628,7 +641,9 @@ function picker(){shell(false);const v=document.getElementById("view");v.replace
   h("p",{class:"small muted"},"Each of you has your own weights and streak. This phone remembers who you are.")));}
 function switchLifter(){flushAll();gSet("who",null);S.profile=null;picker();scrollTo(0,0);}
 function load(name){
- S.profile=name;S.workouts={};S.chat=[];S.tab="today";S.date=TODAY;S.note="";
+ S.profile=name;S.workouts={};
+ const last=chatsOf(name)[0];openChat(last&&ymd(new Date(last.at))===TODAY?last:null); // pick up today's chat after a reload
+ S.tab="today";S.date=TODAY;S.note="";
  S.settings={startDate:thisMonday(),coach:false,coachUrl:"",updatedAt:0};
  const idx=lsGet("index")||[];idx.forEach(p=>{const [col,id]=p.split("/"),d=lsGet(p);if(!d)return;
   if(col==="settings")S.settings={...S.settings,...d};else if(col==="workouts")S.workouts[id]=d;});
