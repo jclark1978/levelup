@@ -50,9 +50,10 @@ test('each stretch shows its hold time and whether to switch sides', () => {
   });
 });
 
-test('Logan can build a short full-body Day C and Layton keeps his choices', () => {
+test('Logan and Layton get the same days, machines, sets and cardio', () => {
   assert.deepEqual(run('Logan', 'sessionTypes()'), ['A','B','C','X']);
-  assert.deepEqual(run('Layton', 'sessionTypes()'), ['A','B','X']);
+  const plan='sessionTypes().map(t=>{const w=build(TODAY,t);return [t,Object.entries(w.lifts).map(([k,s])=>[k,s.length]),w.cardio.min];})';
+  assert.deepEqual(run('Layton', plan), run('Logan', plan));
   assert.deepEqual(run('Logan', 'Object.keys(build(TODAY,"C").lifts)'), ['legpress','chest','lat','calf']);
 });
 test('Logan sees Day C after A and B even if he did a bonus, and bonus after all three', () => {
@@ -61,9 +62,13 @@ test('Logan sees Day C after A and B even if he did a bonus, and bonus after all
 test('new Logan lifting days start with two sets per machine and his bonus is easy cardio only', () => {
   assert.deepEqual(run('Logan', `sessionTypes().map(t=>{const w=build(TODAY,t);return [t,Object.values(w.lifts).map(s=>s.length),w.cardio.min];})`), [['A',[2,2,2,2],10],['B',[2,2,2,2],10],['C',[2,2,2,2],10],['X',[],20]]);
 });
-test('older Logan workouts still use their original logged lifts and Layton’s plan is unchanged', () => {
+test('older workouts still use their original logged lifts, and Layton’s weights carry over from them', () => {
   assert.deepEqual(run('Logan', `workoutLifts({type:'X',lifts:{legpress:[{w:'90',r:'12',d:true}],chest:[],lat:[],abs:[]}})`), ['legpress','chest','lat','abs']);
-  assert.deepEqual(run('Layton', `['A','B','X'].map(t=>Object.keys(build(TODAY,t).lifts).length)`), [6,6,4]);
+  assert.deepEqual(run('Layton', `(()=>{
+    const d=addDays(TODAY,-7),old={date:d,type:'A',done:true,feel:{},lifts:Object.fromEntries(SESS.A.lifts.map(k=>[k,[{w:'130',r:'13',d:true}]]))};
+    S.workouts[d]=old;S.settings.startDate=addDays(TODAY,-7);
+    return [workoutSession(old).sub,workoutLifts(old).length,build(TODAY,'A').lifts.legpress.map(s=>s.w),JSON.stringify(S.workouts[d])===JSON.stringify(old)];
+  })()`), ['Push + legs',6,['130','130'],true]);
 });
 
 test('starting Day C renders its machines and the new bonus renders no set inputs', () => {
@@ -84,7 +89,7 @@ test('starting Day C renders its machines and the new bonus renders no set input
 });
 
 test('saved Day C remains readable when new three-day plans are disabled', () => {
-  const result = state('Logan', '[sessionTypes(),workoutSession({type:"C",plan:"logan-three-day"}).name]', src.replace('LOGAN_THREE_DAY=true','LOGAN_THREE_DAY=false'));
+  const result = state('Logan', '[sessionTypes(),workoutSession({type:"C",plan:"logan-three-day"}).name]', src.replace('THREE_DAY=true','THREE_DAY=false'));
   assert.deepEqual(JSON.parse(result), [['A','B','X'],'Day C']);
 });
 
@@ -191,10 +196,10 @@ test('Coach sees each lifter\'s own plan and today\'s live sets, without the nam
   assert.match(logan, /Leg Press \(target 12-15 reps\): done 110 lb x 13; left 120 lb; felt too heavy/);
   assert.doesNotMatch(logan, /Logan/);
   const layton = JSON.parse(await state('Layton', ask(week3, [{content:'ok'}]))).sent[0].messages[0].content;
-  assert.match(layton, /two days a week/);
-  assert.match(layton, /Day A: Leg Press 3 x 12-15/);
+  assert.match(layton, /three full-body days/);
+  assert.match(layton, /Day C: Leg Press 2 x 12-15/);
   assert.match(layton, /not started\. Up next: Day A/);
-  assert.doesNotMatch(layton, /Day C|Layton/);
+  assert.doesNotMatch(layton, /Layton/);
 });
 
 test('Coach lookups run on the phone and the result goes back to the model', async () => {

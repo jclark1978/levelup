@@ -1,10 +1,10 @@
 # fat 2 fit
 
-A phone workout app for Edge Fitness. Logan has three short full-body machine workouts and an optional easy-cardio day. Layton keeps his two-day machine plan and original bonus. Each lifter has their own weekly weight picks, log, and streak.
+A phone workout app for Edge Fitness. Logan and Layton share one plan: three short full-body machine workouts and an optional easy-cardio day. Each lifter has their own weekly weight picks, log, and streak.
 
 Live site: https://gym.loganclark.vip/
 
-Run the plan tests with `node --test`. If the three-day plan needs to be turned off, set `LOGAN_THREE_DAY` to `false` in `index.html` rather than deploying a version that cannot read already-saved Day C workouts.
+Run the plan tests with `node --test`. If the three-day plan needs to be turned off, set `THREE_DAY` to `false` in `index.html` rather than deploying a version that cannot read already-saved Day C workouts.
 
 ## Install on a phone
 - **iPhone (Safari):** open the site, tap Share, then **Add to Home Screen**. Open it from the home screen icon from then on. Safari can clear data for sites you only visit in the browser, so the home screen app is the safe way to keep the log.

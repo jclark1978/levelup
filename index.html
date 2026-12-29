@@ -184,7 +184,7 @@ const SESS={
  B:{id:"B",name:"Day B",sub:"Pull + arms",lifts:["legext","legcurl","lat","fly","curl","tri"],cardio:10},
  X:{id:"X",name:"Bonus",sub:"Cardio + 4",lifts:["legpress","chest","lat","abs"],cardio:20,bonus:true},
 };
-const LOGAN_SESS={
+const THREE_DAY_SESS={
  A:{...SESS.A,sub:"Full body",lifts:["legpress","chest","row","abs"]},
  B:{...SESS.B,sub:"Full body",lifts:["legcurl","legext","shoulder","lat"]},
  C:{name:"Day C",sub:"Full body",lifts:["legpress","chest","lat","calf"],cardio:10},
@@ -330,15 +330,16 @@ function suggest(k,wk,beforeDate){
 
 /* ---------- Workouts ---------- */
 // Disable new three-day plans here if needed; saved workouts keep their own layout.
-const LOGAN_THREE_DAY=true;
-const loganPlan=()=>LOGAN_THREE_DAY&&S.profile==="Logan";
-const sessions=()=>loganPlan()?LOGAN_SESS:SESS;
+const THREE_DAY=true;
+// Both lifters share this plan. The saved id still says "logan" so workouts logged before Layton joined stay readable.
+const threeDay=()=>THREE_DAY;
+const sessions=()=>threeDay()?THREE_DAY_SESS:SESS;
 const sessionTypes=()=>Object.keys(sessions());
 const workoutLifts=w=>Object.keys(w.lifts||{}).filter(k=>Object.hasOwn(EX,k));
 const newPlanWorkout=w=>w.plan==="logan-three-day"||w.type==="C";
-const workoutSession=w=>(newPlanWorkout(w)?LOGAN_SESS:SESS)[w.type];
+const workoutSession=w=>(newPlanWorkout(w)?THREE_DAY_SESS:SESS)[w.type];
 function nextType(date=TODAY){
- if(loganPlan()){
+ if(threeDay()){
   const types=new Set(done().filter(w=>weekOf(w.date)===weekOf(date)).map(w=>w.type));
   return ["A","B","C"].find(t=>!types.has(t))||"X";
  }
@@ -346,8 +347,8 @@ function nextType(date=TODAY){
  if(weekTotal(c)>=2)return"X";return d.length&&d[d.length-1].type==="A"?"B":"A";}
 function build(date,type){const s=sessions()[type],wk=weekOf(date),ph=phase(wk);
  const w={date,type,lifts:{},feel:{},warm:{},cool:{},cardio:{done:false,min:s.cardio},done:false,updatedAt:Date.now()};
- if(loganPlan())w.plan="logan-three-day";
- s.lifts.forEach(k=>{const sg=suggest(k,wk,date);const n=loganPlan()||s.bonus?2:ph.sets;w.lifts[k]=Array.from({length:n},()=>({w:String(sg.w),r:"",d:false}));});
+ if(threeDay())w.plan="logan-three-day";
+ s.lifts.forEach(k=>{const sg=suggest(k,wk,date);const n=threeDay()||s.bonus?2:ph.sets;w.lifts[k]=Array.from({length:n},()=>({w:String(sg.w),r:"",d:false}));});
  return w;}
 const getW=d=>S.workouts[d];
 function touch(w){w.updatedAt=Date.now();S.workouts[w.date]=w;save("workouts",w.date,w);}
@@ -414,13 +415,13 @@ function vToday(v){
   if(w){stash=w.stash?JSON.parse(JSON.stringify(w.stash)):{};const cur=JSON.parse(JSON.stringify(w));delete cur.stash;stash[w.type]=cur;}
   const nw=stash[t]||build(d,t);delete stash[t];nw.stash=stash;w=nw;touch(w);render();};
  const cur=w?w.type:null,sug=nextType(d),plan=sessions();
- v.append(h("div",{class:"chips"+(loganPlan()?" five":" four"),role:"group","aria-label":"Workout days and stretches"},sessionTypes().map(t=>h("button",{"aria-pressed":String(!S.stretches&&cur===t),onclick:()=>pickType(t)},
+ v.append(h("div",{class:"chips"+(threeDay()?" five":" four"),role:"group","aria-label":"Workout days and stretches"},sessionTypes().map(t=>h("button",{"aria-pressed":String(!S.stretches&&cur===t),onclick:()=>pickType(t)},
   plan[t].name,h("small",{},cur?plan[t].sub:(t===sug?"Up next":plan[t].sub)))),
   h("button",{class:"stretch-chip",id:"stretch-chip","aria-pressed":String(!!S.stretches),onclick:()=>{S.stretches=true;render();document.getElementById?.("stretch-chip")?.focus({preventScroll:true});}},"Daily Stretches")));
  if(S.stretches){vDailyStretches(v);return;}
  if(!w){
   const wk=weekOf(d);
-  const intro=loganPlan()?(sug==="X"?"Optional: 20 minutes of easy cardio, no lifting. Skip it if you need the rest.":"Start with 2 sets per machine. Finish each set with 2–3 good reps left."):
+  const intro=threeDay()?(sug==="X"?"Optional: 20 minutes of easy cardio, no lifting. Skip it if you need the rest.":"Start with 2 sets per machine. Finish each set with 2–3 good reps left."):
    (sug==="X"?"You already punched this week. The bonus is extra credit: 20 minutes of cardio and 4 light machines.":"About 45 minutes. Warm up, 6 machines, 10 minutes of cardio, stretch.")+" Week "+wk+": "+phase(wk).effort;
   v.append(h("div",{class:"card"},h("h3",{},"Up next: "+plan[sug].name+" · "+plan[sug].sub),
    h("p",{class:"muted"},intro),h("button",{class:"go",onclick:()=>pickType(sug)},"Start "+plan[sug].name)));
@@ -469,7 +470,7 @@ function liftCard(w,k,wk){
 function vPlan(v){
  const wk=weekOf(TODAY);
  v.append(h("h1",{},"The plan"));
- v.append(h("p",{},loganPlan()?"Three full-body lifting days: A, B, and C. Leave a rest day between them (for example, Mon/Wed/Fri). Start with two sets per machine. The optional Bonus is easy cardio only. Your streak still uses the same two-session rule.":"Two workouts a week, any two days you want. Day A and Day B swap back and forth. Feel like a third? Hit the Bonus. It counts for your streak, but skipping it never counts against you."));
+ v.append(h("p",{},threeDay()?"Three full-body lifting days: A, B, and C. Leave a rest day between them (for example, Mon/Wed/Fri). Start with two sets per machine. The optional Bonus is easy cardio only. Your streak still uses the same two-session rule.":"Two workouts a week, any two days you want. Day A and Day B swap back and forth. Feel like a third? Hit the Bonus. It counts for your streak, but skipping it never counts against you."));
  v.append(h("section",{class:"card"},h("h2",{},"This week's weights"),h("p",{class:"small muted"},"Picked from what you logged last week. Week 1 starts light on purpose so you can learn the machines."),
   h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Machine"),h("th",{class:"num"},"Weight"),h("th",{},"Why"))),
    h("tbody",{},[...new Set(Object.values(sessions()).flatMap(s=>s.lifts))].map(k=>{const sg=suggest(k,wk,TODAY);return h("tr",{},h("td",{},EX[k].n),h("td",{class:"num"},h("strong",{},sg.w+" lb")),h("td",{class:"small muted"},sg.why));}))))));
@@ -478,7 +479,7 @@ function vPlan(v){
   h("p",{},h("strong",{},"Tap Too heavy"),": next week drops one step."),
   h("p",{},"Anything in between stays the same, so you can chase more reps. And you can always change a weight with − and + right in the workout.")));
  v.append(h("section",{class:"card"},h("h2",{},"12 weeks"),h("div",{class:"tw"},h("table",{},h("thead",{},h("tr",{},h("th",{},"Weeks"),h("th",{},"Phase"),h("th",{class:"num"},"Sets × reps"))),
-  h("tbody",{},[[1,"1"],[2,"2–4"],[5,"5–8"],[9,"9–12"]].map(([n,l])=>{const p=phase(n);return h("tr",{style:phase(wk).name===p.name?"background:var(--hot-soft)":null},h("td",{},l),h("td",{},h("strong",{},p.name),h("div",{class:"small muted"},loganPlan()?"Leave 2–3 good reps in the tank.":p.effort)),h("td",{class:"num"},(loganPlan()?2:p.sets)+" × "+p.reps));}))))));
+  h("tbody",{},[[1,"1"],[2,"2–4"],[5,"5–8"],[9,"9–12"]].map(([n,l])=>{const p=phase(n);return h("tr",{style:phase(wk).name===p.name?"background:var(--hot-soft)":null},h("td",{},l),h("td",{},h("strong",{},p.name),h("div",{class:"small muted"},threeDay()?"Leave 2–3 good reps in the tank.":p.effort)),h("td",{class:"num"},(threeDay()?2:p.sets)+" × "+p.reps));}))))));
  sessionTypes().forEach(t=>{const s=sessions()[t];v.append(h("section",{class:"card"},h("h2",{},s.name+": "+s.sub),
   h("div",{class:"checks"},s.lifts.map(k=>h("div",{class:"check"},h("div",{class:"t"},h("strong",{},EX[k].n)),vid(EX[k].q,""))),
    h("div",{class:"check"},h("div",{class:"t"},h("strong",{},s.cardio+" min cardio"),h("div",{class:"small muted"},"Bike or incline treadmill walk"))))));});
@@ -556,7 +557,7 @@ Answer first, in under 120 words of plain text with no Markdown. Give one to thr
 const setText=x=>x.w+" lb x "+(x.r||"?");
 const feelText=f=>({easy:"too easy",good:"just right",hard:"too heavy"})[f]||"";
 function coachContext(){
- const wk=weekOf(TODAY),ph=phase(wk),plan=sessions(),w=getW(TODAY),lg=loganPlan();
+ const wk=weekOf(TODAY),ph=phase(wk),plan=sessions(),w=getW(TODAY),lg=threeDay();
  const repsFor=(t,k)=>t==="X"?"12-15":(EX[k].reps||ph.reps);
  const nSets=s=>lg||s.bonus?2:ph.sets;
  const out=["LIVE APP DATA","Today: "+TODAY+". Plan week "+wk+", phase "+ph.name+". Effort: "+(lg?"leave 2-3 good reps in the tank.":ph.effort),
