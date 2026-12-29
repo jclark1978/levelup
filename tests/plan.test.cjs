@@ -12,8 +12,8 @@ class Element {
   setAttribute(key, value) { (this.attrs ||= {})[key] = String(value); }
 }
 function state(profile, expression, script = src) {
-  const document = {addEventListener() {}, createElement: tag => new Element(tag), createTextNode: text => new Element('#text', text)};
-  return vm.runInNewContext(`${script}\nS.profile=${JSON.stringify(profile)}; S.settings.startDate=TODAY; JSON.stringify(${expression});`, {document, Node: Element, window: {addEventListener() {}}});
+  const document = {addEventListener() {}, getElementById: () => null, createElement: tag => new Element(tag), createTextNode: text => new Element('#text', text)};
+  return vm.runInNewContext(`${script}\nS.profile=${JSON.stringify(profile)}; S.settings.startDate=TODAY; const result=(${expression}); result?.then ? result.then(JSON.stringify) : JSON.stringify(result);`, {document, Node: Element, window: {addEventListener() {}}, AbortController, setTimeout, clearTimeout});
 }
 const run = (profile, expr) => JSON.parse(state(profile, expr));
 test('every stretch has its own direct, named video link', () => {
@@ -112,4 +112,49 @@ test('Daily Stretches sits after Bonus and opens without starting or changing a 
     assert.equal(result.unchanged,true);
     assert.equal(result.returned,true);
   }
+});
+
+const coachView = `
+  globalThis.localStorage={getItem:()=>JSON.stringify('test-key')};
+  S.settings.coachUrl='https://openrouter.ai/api/v1';
+  S.settings.coachModel='openai/gpt-4o-mini';
+  const show=()=>{const v=document.createElement('main');vCoach(v);return v;};
+  const find=(n,match)=>match(n)?n:n.children.map(c=>find(c,match)).find(Boolean);
+  render=()=>{};
+`;
+
+test('New chat confirms before clearing only the conversation', () => {
+  const result = run('Logan', `(()=>{
+    ${coachView}
+    S.chat=[{role:'assistant',content:'Old reply'}];
+    S.workouts[TODAY]=build(TODAY,'A');
+    const newChat=find(show(),n=>n.tag==='button'&&n.textContent==='New chat');
+    if(!newChat)return {button:false};
+    globalThis.confirm=()=>false;
+    newChat.events.click(); const canceled=S.chat.length;
+    globalThis.confirm=()=>true;
+    newChat.events.click();
+    return {button:true,canceled,chatLength:S.chat.length,workout:!!S.workouts[TODAY],key:coachKey(),model:S.settings.coachModel};
+  })()`);
+  assert.deepEqual(result,{button:true,canceled:1,chatLength:0,workout:true,key:'test-key',model:'openai/gpt-4o-mini'});
+});
+
+test('Coach sends just three prior exchanges and limits the reply', async () => {
+  const result=JSON.parse(await state('Logan', `(async()=>{
+    ${coachView}
+    S.chat=Array.from({length:16},(_,i)=>({role:i%2?'assistant':'user',content:'Message '+i}));
+    let payload;
+    globalThis.fetch=async (_url,options)=>{
+      payload=JSON.parse(options.body);
+      return {ok:true,json:async()=>({choices:[{message:{content:'Test answer'}}]})};
+    };
+    const view=show();
+    find(view,n=>n.tag==='input').value='Next question';
+    await find(view,n=>n.tag==='form').events.submit({preventDefault(){}});
+    return {sent:payload.messages.slice(1).map(m=>m.content),limit:payload.max_tokens,visible:S.chat.length};
+  })()`));
+  assert.deepEqual(result,{
+    sent:['Message 10','Message 11','Message 12','Message 13','Message 14','Message 15','Next question'],
+    limit:300,visible:18
+  });
 });
