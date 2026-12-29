@@ -657,9 +657,11 @@ function vCoach(v){
  if(!coachConn().ok)v.append(h("div",{class:"banner hot"},"Coach chat isn't connected yet. Add a key and model in Plan > Settings. Then you can ask about form, which machine to use, or what to do if something feels off."));
  v.append(h("div",{class:"msgs"},coachLog()),coachForm());
  const past=pastChats();if(past)v.append(past);
+ if(coachConn().ok)v.append(h("section",{class:"card"},h("label",{class:"toggle",for:"coach-avatar"},h("span",{},h("strong",{},"Coach avatar"),h("span",{class:"small muted",style:"display:block"},"Show him on the other pages so you can chat from anywhere.")),
+  h("input",{type:"checkbox",id:"coach-avatar",style:"flex:none",checked:S.settings.coachAvatar!==false||null,onchange:e=>{S.settings={...S.settings,updatedAt:Date.now(),coachAvatar:e.target.checked};save("settings","main",S.settings,0);}}))));
 }
 /* Avatar on every page but the Coach tab, only once the coach is on and connected. It opens the current chat in a bubble. */
-const dockReady=()=>!!(S.profile&&S.loaded&&S.settings.coach&&S.tab!=="coach"&&coachConn().ok);
+const dockReady=()=>!!(S.profile&&S.loaded&&S.settings.coach&&S.tab!=="coach"&&S.settings.coachAvatar!==false&&coachConn().ok);
 function setCoachOpen(on){S.coachOpen=on;if(!on)S.coachErr="";renderDock();document.getElementById(on?"coach-x":"coach-face")?.focus({preventScroll:true});}
 function renderDock(){
  const dock=document.getElementById("coach-dock");if(!dock)return;

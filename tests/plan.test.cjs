@@ -237,9 +237,11 @@ test('The coach avatar shows only when the coach is on and connected, and never 
     S.settings.coach=true;out.push(dockReady());
     lsSet('coachKey','k');out.push(dockReady());
     S.settings.coachModel='openai/gpt-4o-mini';out.push(dockReady());
+    S.settings.coachAvatar=false;out.push(dockReady());
+    S.settings.coachAvatar=true;out.push(dockReady());
     S.tab='coach';out.push(dockReady());
     S.tab='plan';S.settings.coach=false;out.push(dockReady());
     return out;
   })()`);
-  assert.deepEqual(r, [false,false,false,true,false,false]);
+  assert.deepEqual(r, [false,false,false,true,false,true,false,false]);
 });
