@@ -47,7 +47,7 @@ The system prompt holds only coaching and safety rules. With every message the a
 
 OpenRouter requests ask for providers that don't collect prompts (`data_collection: "deny"`). The lifter's name isn't sent.
 
-**New chat** clears the current conversation without touching workouts or settings. Coach sends the new question, up to three previous exchanges, and the live data. Replies are capped at 300 tokens.
+**New chat** starts fresh and keeps the old conversation under **Past chats**, where it can be reopened, continued or deleted. The last 30 chats are saved per lifter on that phone only; they aren't synced or in the backup file. Coach sends the new question, up to three previous exchanges, and the live data. Replies are capped at 300 tokens.
 
 Any other OpenAI-style address works too, including a Hermes agent (`API_SERVER_ENABLED=true`, `API_SERVER_KEY`, `API_SERVER_CORS_ORIGINS=https://gym.loganclark.vip`), with live data but without the lookups.
 

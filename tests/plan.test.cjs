@@ -123,20 +123,29 @@ const coachView = `
   render=()=>{};
 `;
 
-test('New chat confirms before clearing only the conversation', () => {
-  const result = run('Logan', `(()=>{
+test('New chat keeps the old one under Past chats, where it can be reopened or deleted', async () => {
+  const r=JSON.parse(await state('Logan', `(async()=>{
     ${coachView}
-    S.chat=[{role:'assistant',content:'Old reply'}];
+    const store={'levelup:logan:coachKey':'"test-key"'};
+    globalThis.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v;}};
+    globalThis.scrollTo=()=>{};globalThis.confirm=()=>true;
+    globalThis.fetch=async()=>({ok:true,json:async()=>({choices:[{message:{content:'Answer'}}]})});
     S.workouts[TODAY]=build(TODAY,'A');
-    const newChat=find(show(),n=>n.tag==='button'&&n.textContent==='New chat');
-    if(!newChat)return {button:false};
-    globalThis.confirm=()=>false;
-    newChat.events.click(); const canceled=S.chat.length;
-    globalThis.confirm=()=>true;
-    newChat.events.click();
-    return {button:true,canceled,chatLength:S.chat.length,workout:!!S.workouts[TODAY],key:coachKey(),model:S.settings.coachModel};
-  })()`);
-  assert.deepEqual(result,{button:true,canceled:1,chatLength:0,workout:true,key:'test-key',model:'openai/gpt-4o-mini'});
+    const send=async q=>{const v=show();find(v,n=>n.tag==='input').value=q;await find(v,n=>n.tag==='form').events.submit({preventDefault(){}});};
+    const button=t=>find(show(),n=>n.tag==='button'&&(n.textContent.startsWith(t)||n.attrs?.['aria-label']===t));
+    await send('First question');
+    const hiddenWhileOpen=!button('First question');
+    button('New chat').events.click();
+    const cleared=S.chat.length;
+    await send('Second question');
+    button('First question').events.click();
+    const reopened=S.chat.map(m=>m.content);
+    await send('Follow up');
+    const saved=chatsOf('Logan').map(c=>c.messages.length);
+    button('Delete chat: Second question').events.click();
+    return {hiddenWhileOpen,cleared,reopened,saved,left:chatsOf('Logan').length,layton:chatsOf('Layton').length,workout:!!S.workouts[TODAY],pending:Object.keys(store).some(k=>k.includes('pending'))};
+  })()`));
+  assert.deepEqual(r,{hiddenWhileOpen:true,cleared:0,reopened:['First question','Answer'],saved:[4,2],left:1,layton:0,workout:true,pending:false});
 });
 
 test('Coach sends just three prior exchanges and limits the reply', async () => {
