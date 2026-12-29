@@ -43,7 +43,7 @@ Week numbers count from each lifter's start date. Machine keys: legpress, chest,
 ## Coach chat (hidden)
 Off by default. Plan > Settings has the switch plus fields for the server address (blank uses OpenRouter), model and key. The key stays on that phone, so use a separate OpenRouter key with a low credit limit. Pick a model that supports tools if you want the lookups below.
 
-The system prompt holds only coaching and safety rules. With every message the app adds live data built from the same plan and log the screens use: today's sets, reps, weights and ratings, the lifter's plan, this week's weight picks and recent workouts. The model can also ask for two read-only lookups, which run on the phone: form cues for a machine, and that lifter's history on a machine. The coach can't change anything.
+The system prompt holds only coaching and safety rules. Coach can talk about everyday food and well-studied supplements, following American Academy of Pediatrics guidance for teens; it won't recommend stimulants, hormones or creatine, or give doses, calorie targets or weight-loss plans. With every message the app adds live data built from the same plan and log the screens use: today's sets, reps, weights and ratings, the lifter's plan, this week's weight picks and recent workouts. The model can also ask for two read-only lookups, which run on the phone: form cues for a machine, and that lifter's history on a machine. The coach can't change anything.
 
 OpenRouter requests ask for providers that don't collect prompts (`data_collection: "deny"`). The lifter's name isn't sent.
 
