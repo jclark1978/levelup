@@ -88,7 +88,7 @@ input[type=number],input[type=text],input[type=date],input[type=url],textarea{fo
 .lift.complete{border-color:var(--done);box-shadow:inset 5px 0 0 var(--done)}
 .rx{font:800 22px/1 var(--disp);white-space:nowrap}
 .pick{display:flex;gap:10px;align-items:baseline;background:var(--hot-soft);border-radius:10px;padding:8px 10px;font-size:14px}
-.pick strong{font:800 22px/1 var(--disp);white-space:nowrap}
+.pick strong{flex:none;font:800 22px/1 var(--disp);white-space:nowrap}
 .sets{display:grid;grid-template-columns:22px minmax(0,1fr) 64px 48px;gap:8px;align-items:center}
 .sets .h{font-size:12px;color:var(--muted);font-weight:600}
 .sets .n{font-weight:700;color:var(--muted);text-align:center}
@@ -125,12 +125,12 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .msg.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
 /* Coach avatar and chat bubble. --edge lines it up with the page column, --tabs is the tab bar, --kb the phone keyboard. */
 #coach-dock{--edge:max(10px,calc(50vw - 310px));--tabs:calc(73px + env(safe-area-inset-bottom,0px));--kb:0px;--low:max(calc(var(--tabs) + 77px),calc(var(--kb) + 10px))}
-.coach-face{position:fixed;right:var(--edge);bottom:var(--tabs);z-index:9;width:66px;height:61px;min-height:0;padding:0;border:0;border-radius:12px;background:none}
+.coach-face{position:fixed;left:var(--edge);bottom:var(--tabs);transition:bottom .22s ease;z-index:9;width:66px;height:61px;min-height:0;padding:0;border:0;border-radius:12px;background:none}
 .coach-face img{display:block;width:66px;height:61px;filter:drop-shadow(0 0 1px light-dark(transparent,#cea2ff))}
 .coach-scrim{position:fixed;inset:0;z-index:7;width:100%;border:0;border-radius:0;padding:0;background:rgba(38,25,58,.28);cursor:default}
 .coach-scrim:active{transform:none}
-.coach-pop{position:fixed;right:var(--edge);bottom:var(--low);z-index:8;width:min(400px,calc(100vw - 20px));height:min(460px,calc(100dvh - var(--low) - env(safe-area-inset-top,0px) - 10px));display:flex;flex-direction:column;background:var(--surf);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(38,25,58,.35)}
-.coach-pop::after{content:"";position:absolute;right:24px;bottom:-9px;width:16px;height:16px;background:var(--surf);border:solid var(--line);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.coach-pop{position:fixed;left:var(--edge);bottom:var(--low);z-index:8;width:min(400px,calc(100vw - 20px));height:min(460px,calc(100dvh - var(--low) - env(safe-area-inset-top,0px) - 10px));display:flex;flex-direction:column;background:var(--surf);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(38,25,58,.35)}
+.coach-pop::after{content:"";position:absolute;left:24px;bottom:-9px;width:16px;height:16px;background:var(--surf);border:solid var(--line);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 .coach-bar{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-bottom:1.5px solid var(--line)}
 .coach-bar h2{flex:1}
 .coach-x{width:44px;padding:0;border:0;background:var(--sunk)}
@@ -138,7 +138,10 @@ td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-n
 .coach-pop form{position:relative;z-index:1;padding:10px;border-top:1.5px solid var(--line);flex-wrap:nowrap}
 .toggle{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .toggle input{width:48px;height:28px;accent-color:var(--hot)}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--done-soft);border-top:1px solid var(--done);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--done-soft);border-top:1px solid var(--done);padding-bottom:env(safe-area-inset-bottom,0px);transition:transform .22s ease}
+/* Scrolling down slides the tab bar away; scrolling up, the top of the page or keyboard focus brings it back. */
+.tabs-away nav.tabs:not(:has(:focus-visible)){transform:translateY(100%)}
+.tabs-away #coach-dock{--tabs:0px}
 nav.tabs .wrap{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;padding-block:6px}
 nav.tabs button{border:0;background:none;flex-direction:column;gap:2px;font-size:12px;min-height:50px;color:var(--muted)}
 nav.tabs button[aria-current=page]{color:var(--done-ink);background:var(--done)}
@@ -676,6 +679,12 @@ function renderDock(){
  dock.replaceChildren(...kids);
  if(log)log.scrollTop=log.scrollHeight;
  if(typing)document.getElementById("coach-in")?.focus({preventScroll:true});}
+let lastY=0;
+window.addEventListener("scroll",()=>{
+ const max=document.documentElement.scrollHeight-innerHeight,y=Math.min(Math.max(0,scrollY),max),d=y-lastY; // clamp the iPhone bounce
+ if(y>10&&Math.abs(d)<8)return;lastY=y;
+ if(!S.coachOpen)document.documentElement.classList.toggle("tabs-away",d>0&&y>10);
+},{passive:true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.coachOpen)setCoachOpen(false);});
 // Lift the bubble above the phone keyboard.
 if(window.visualViewport){const vv=window.visualViewport,fit=()=>document.getElementById("coach-dock")?.style.setProperty("--kb",Math.max(0,innerHeight-vv.height-vv.offsetTop)+"px");
