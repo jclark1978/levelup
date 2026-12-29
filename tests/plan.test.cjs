@@ -158,3 +158,60 @@ test('Coach sends just three prior exchanges and limits the reply', async () => 
     limit:300,visible:18
   });
 });
+
+const ask = (setup, replies) => `(async()=>{
+  ${coachView}
+  ${setup}
+  const sent=[],replies=${JSON.stringify(replies)};
+  globalThis.fetch=async (_url,o)=>{sent.push(JSON.parse(o.body));const r=replies.shift();
+    return {ok:!r.status,status:r.status||200,json:async()=>({choices:[{message:r}]})};};
+  const view=show();
+  find(view,n=>n.tag==='input').value='Next question';
+  await find(view,n=>n.tag==='form').events.submit({preventDefault(){}});
+  return {sent,chat:S.chat,err:S.coachErr};
+})()`;
+const call = (name, args) => ({role:'assistant',content:null,tool_calls:[{id:'c1',type:'function',function:{name,arguments:args}}]});
+
+test('Coach sees each lifter\'s own plan and today\'s live sets, without the name', async () => {
+  const week3 = `S.settings.startDate=addDays(TODAY,-14);`;
+  const live = `const w=build(TODAY,'A');w.lifts.legpress[0]={w:'110',r:'13',d:true};w.lifts.legpress[1].w='120';w.feel.legpress='hard';S.workouts[TODAY]=w;`;
+  const logan = JSON.parse(await state('Logan', ask(week3+live, [{content:'ok'}]))).sent[0].messages[0].content;
+  assert.match(logan, /three full-body days/);
+  assert.match(logan, /Day C: Leg Press 2 x 12-15/);
+  assert.match(logan, /Day A, in progress/);
+  assert.match(logan, /Leg Press \(target 12-15 reps\): done 110 lb x 13; left 120 lb; felt too heavy/);
+  assert.doesNotMatch(logan, /Logan/);
+  const layton = JSON.parse(await state('Layton', ask(week3, [{content:'ok'}]))).sent[0].messages[0].content;
+  assert.match(layton, /two days a week/);
+  assert.match(layton, /Day A: Leg Press 3 x 12-15/);
+  assert.match(layton, /not started\. Up next: Day A/);
+  assert.doesNotMatch(layton, /Day C|Layton/);
+});
+
+test('Coach lookups run on the phone and the result goes back to the model', async () => {
+  const past = `const d=addDays(TODAY,-7),p=build(d,'A');p.lifts.legpress[0]={w:'100',r:'15',d:true};p.done=true;S.workouts[d]=p;`;
+  const r = JSON.parse(await state('Logan', ask(past, [call('lift_history','{"machine":"legpress"}'),{content:'Nice work'}])));
+  assert.equal(r.sent.length, 2);
+  const tool = r.sent[1].messages.at(-1);
+  assert.equal(tool.role, 'tool');
+  assert.equal(tool.tool_call_id, 'c1');
+  assert.match(tool.content, /100 lb x 15/);
+  assert.deepEqual(r.sent[1].provider, {data_collection:'deny'});
+  assert.deepEqual(r.chat.map(m=>m.content), ['Next question','Nice work']);
+});
+
+test('Bad lookups are refused and lookups stop after two rounds', async () => {
+  const r = JSON.parse(await state('Logan', ask('', [call('machine_guide','{"machine":"constructor"}'),call('machine_guide','oops'),{content:'Done'}])));
+  assert.deepEqual(r.sent.map(b=>b.tool_choice), ['auto','auto','none']);
+  assert.deepEqual(r.sent[2].messages.filter(m=>m.role==='tool').map(m=>m.content), ['Unknown machine.','Unknown machine.']);
+  assert.equal(r.chat.at(-1).content, 'Done');
+});
+
+test('A failed coach request explains itself and keeps the chat clean; Hermes gets no lookups', async () => {
+  const broke = JSON.parse(await state('Logan', ask('', [{status:402}])));
+  assert.match(broke.err, /out of credit/);
+  assert.equal(broke.chat.length, 0);
+  const hermes = JSON.parse(await state('Logan', ask(`S.settings.coachUrl='https://coach.example.com/v1';`, [{content:'ok'}])));
+  assert.equal(hermes.sent[0].tools, undefined);
+  assert.equal(hermes.sent[0].provider, undefined);
+});
