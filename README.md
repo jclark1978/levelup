@@ -41,9 +41,15 @@ The app picks each week's weights from the last week's log. To set specific weig
 Week numbers count from each lifter's start date. Machine keys: legpress, chest, row, shoulder, calf, abs, legext, legcurl, lat, fly, curl, tri.
 
 ## Coach chat (hidden)
-Off by default. Plan > Settings has the switch plus fields for a Hermes agent API address, agent name and key. The Hermes profile needs `API_SERVER_ENABLED=true`, `API_SERVER_KEY`, and `API_SERVER_CORS_ORIGINS=https://gym.loganclark.vip`.
+Off by default. Plan > Settings has the switch plus fields for the server address (blank uses OpenRouter), model and key. The key stays on that phone, so use a separate OpenRouter key with a low credit limit. Pick a model that supports tools if you want the lookups below.
 
-**New chat** clears the current conversation without touching workouts or settings. Coach sends the new question, up to three previous exchanges, and the recent workout summary. Replies are capped at 300 tokens.
+The system prompt holds only coaching and safety rules. With every message the app adds live data built from the same plan and log the screens use: today's sets, reps, weights and ratings, the lifter's plan, this week's weight picks and recent workouts. The model can also ask for two read-only lookups, which run on the phone: form cues for a machine, and that lifter's history on a machine. The coach can't change anything.
+
+OpenRouter requests ask for providers that don't collect prompts (`data_collection: "deny"`). The lifter's name isn't sent.
+
+**New chat** clears the current conversation without touching workouts or settings. Coach sends the new question, up to three previous exchanges, and the live data. Replies are capped at 300 tokens.
+
+Any other OpenAI-style address works too, including a Hermes agent (`API_SERVER_ENABLED=true`, `API_SERVER_KEY`, `API_SERVER_CORS_ORIGINS=https://gym.loganclark.vip`), with live data but without the lookups.
 
 ## Adding a lifter
 Add the name to `LIFTERS` in `index.html`.
