@@ -51,6 +51,8 @@ OpenRouter requests ask for providers that don't collect prompts (`data_collecti
 
 Once the switch is on and the key and model are filled in, a coach avatar (`icons/coach-avatar.png`) sits at the bottom right on every page but the Luffy tab. It opens the latest chat in a bubble; the X, a tap outside or Escape closes it. Each lifter can turn the avatar off on the Coach page; it's on by default.
 
+**Luffy's personality** is a switch on the same page, on by default and saved per lifter. On, the prompt adds `LUFFY_VOICE`; off, it adds the plain `PLAIN_VOICE`. The coaching and safety rules are the same either way, and he drops the act for pain, injuries and other serious topics.
+
 **New chat** starts fresh and keeps the old conversation under **Past chats**, where it can be reopened, continued or deleted. The last 30 chats are saved per lifter on that phone only; they aren't synced or in the backup file. Coach sends the new question, up to three previous exchanges, and the live data. Replies are capped at 300 tokens.
 
 Any other OpenAI-style address works too, including a Hermes agent (`API_SERVER_ENABLED=true`, `API_SERVER_KEY`, `API_SERVER_CORS_ORIGINS=https://gym.loganclark.vip`), with live data but without the lookups.

@@ -245,3 +245,12 @@ test('The coach avatar shows only when the coach is on and connected, and never 
   })()`);
   assert.deepEqual(r, [false,false,false,true,false,true,false,false]);
 });
+
+test('Luffy personality is on by default, can be turned off, and never replaces the safety rules', async () => {
+  const prompt = async setup => JSON.parse(await state('Logan', ask(setup, [{content:'ok'}]))).sent[0].messages[0].content;
+  const on = await prompt(''), off = await prompt('S.settings.coachVoice=false;');
+  assert.match(on, /Monkey D\. Luffy/);
+  assert.match(on, /drop the act completely/);
+  assert.doesNotMatch(off, /Monkey D\. Luffy|Shishishi/);
+  for (const p of [on, off]) { assert.match(p, /Safety comes first/); assert.match(p, /LIVE APP DATA/); }
+});
